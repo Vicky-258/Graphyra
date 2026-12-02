@@ -237,13 +237,27 @@ class CandidateGenerator:
 
 
 class EvidenceEvaluator:
-    def __init__(self, qa_scorer, cc_scorer, novelty_provider, ep_scorer, mrv_combiner, acceptance_margin: float):
+    def __init__(
+        self,
+        qa_scorer,
+        cc_scorer,
+        novelty_provider,
+        ep_scorer,
+        mrv_combiner,
+        acceptance_margin: float,
+        acceptance_mode: str = "ecb",
+        min_mrv_threshold: float = 0.35,
+        expansion_top_k: int = 10,
+    ):
         self.qa_scorer = qa_scorer
         self.cc_scorer = cc_scorer
         self.novelty_provider = novelty_provider
         self.ep_scorer = ep_scorer
         self.mrv_combiner = mrv_combiner
         self.acceptance_margin = acceptance_margin
+        self.acceptance_mode = acceptance_mode
+        self.min_mrv_threshold = min_mrv_threshold
+        self.expansion_top_k = expansion_top_k
 
     def evaluate_candidates(
         self,
@@ -271,10 +285,22 @@ class EvidenceEvaluator:
 
         ecb = sum(mrv for _, mrv in mrv_scores) / len(mrv_scores) if len(mrv_scores) > 1 else 0.0
 
+        top_k_ids = None
+        if self.acceptance_mode in ("top_k", "hybrid"):
+            sorted_mrv = sorted(mrv_scores, key=lambda x: x[1], reverse=True)
+            top_k_ids = {c.id for c, _ in sorted_mrv[: self.expansion_top_k]}
+
         results = []
         for chunk, mrv in mrv_scores:
             marginal_gain = mrv - ecb
-            accepted = marginal_gain > self.acceptance_margin
+            if self.acceptance_mode == "floor":
+                accepted = mrv >= self.min_mrv_threshold
+            elif self.acceptance_mode == "top_k":
+                accepted = chunk.id in top_k_ids
+            elif self.acceptance_mode == "hybrid":
+                accepted = (mrv >= self.min_mrv_threshold) and (chunk.id in top_k_ids)
+            else:
+                accepted = marginal_gain > self.acceptance_margin
             results.append((chunk, mrv, marginal_gain, accepted))
         return results
 
@@ -376,7 +402,10 @@ class RetrievalEngine:
             novelty_provider=novelty_provider,
             ep_scorer=ep_scorer,
             mrv_combiner=mrv_combiner,
-            acceptance_margin=policy.acceptance_margin
+            acceptance_margin=policy.acceptance_margin,
+            acceptance_mode=getattr(policy, "acceptance_mode", "ecb"),
+            min_mrv_threshold=getattr(policy, "min_mrv_threshold", 0.35),
+            expansion_top_k=getattr(policy, "expansion_top_k", 10),
         )
         candidate_generator = CandidateGenerator(
             graph_repo=self.graph_repo,

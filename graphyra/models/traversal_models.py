@@ -72,6 +72,9 @@ class TraversalPolicy:
     expansion_beta: float = 0.2
     consecutive_misses_limit: int = 5
     min_priority_threshold: float = 0.1
+    acceptance_mode: str = "ecb"  # "ecb", "floor", "top_k", "hybrid"
+    min_mrv_threshold: float = 0.35
+    expansion_top_k: int = 10
 
 
 
@@ -80,6 +83,9 @@ class RetrievalConfig:
     evidence_limit: int = 20
     return_candidates: bool = False
     return_ranked: bool = False
+    enable_semantic_candidates: bool = True
+    semantic_candidate_top_k: int = 50
+    semantic_candidate_threshold: float = 0.0
 
 
 @dataclass

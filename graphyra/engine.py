@@ -254,12 +254,20 @@ class Graphyra:
                     break
 
         # Parallel Candidate Discovery & Fusion
+        semantic_chunk_results = []
         if self.embedding_engine and self.vector_index and self.fusion_engine:
             # A. Generate Query Embedding
             q_emb = self.embedding_engine.get_query_embedding(question)
             
             # B. Search Vector Index
-            search_results = self.vector_index.search(q_emb, top_k=5, threshold=0.0)
+            sem_top_k = max(5, cfg.semantic_candidate_top_k) if cfg.enable_semantic_candidates else 5
+            all_sem_results = self.vector_index.search(
+                q_emb,
+                top_k=sem_top_k,
+                threshold=cfg.semantic_candidate_threshold if cfg.enable_semantic_candidates else 0.0,
+            )
+            semantic_chunk_results = all_sem_results[:cfg.semantic_candidate_top_k] if cfg.enable_semantic_candidates else []
+            search_results = all_sem_results[:5]
             
             # C. Extract Entity Mentions from top semantic chunks using dictionary resolver
             from graphyra.ingestion.mention_extractor import DictionaryMentionExtractor
@@ -310,8 +318,28 @@ class Graphyra:
         # 3. Graph Traversal
         traversal_result = traversal_engine.traverse(request)
         
-        # 4. Evidence Retrieval
+        # 4. Evidence Retrieval (with Semantic Candidate Pooling & Deduplication)
         candidate_chunks = self._to_candidate_evidence(traversal_result, mention_repo)
+        if cfg.enable_semantic_candidates and semantic_chunk_results:
+            from graphyra.models.traversal_models import CandidateEvidence
+            cand_by_id = {c.id: c for c in candidate_chunks}
+            for s_res in semantic_chunk_results:
+                if s_res.id in cand_by_id:
+                    existing = cand_by_id[s_res.id]
+                    if "SemanticSearch" not in existing.discovered_by:
+                        existing.discovered_by.append("SemanticSearch")
+                    continue
+                chunk_obj = chunk_repo.get(s_res.id)
+                if chunk_obj:
+                    ce = CandidateEvidence(
+                        chunk=chunk_obj,
+                        best_traversal_score=0.0,
+                        min_depth=0,
+                        discovered_by=["SemanticSearch"],
+                        paths=[],
+                    )
+                    candidate_chunks.append(ce)
+                    cand_by_id[chunk_obj.id] = ce
         
         # 5. Evidence Ranking & Slicing
         if self.evidence_ranker:
