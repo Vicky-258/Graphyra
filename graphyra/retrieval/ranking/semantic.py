@@ -13,6 +13,21 @@ class SemanticScorer:
     def __init__(self, provider: EmbeddingProvider, index: VectorIndex):
         self.provider = provider
         self.index = index
+        self._id_map = None
+        self._id_map_len = -1
+
+    def _get_id_map(self):
+        ids = getattr(self.index, "ids", None)
+        if ids is None:
+            return {}
+        if self._id_map is None or self._id_map_len != len(ids):
+            id_map = {}
+            for idx, cid in enumerate(ids):
+                if cid not in id_map:
+                    id_map[cid] = idx
+            self._id_map = id_map
+            self._id_map_len = len(ids)
+        return self._id_map
 
     def score(self, query: str, candidates: List[CandidateEvidence]) -> List[CandidateEvidence]:
         if not candidates:
@@ -24,15 +39,14 @@ class SemanticScorer:
         if q_norm > 0:
             query_vector = query_vector / q_norm
 
-        # 2. Fetch candidate embeddings (lookup from VectorIndex, falling back to provider)
+        # 2. Fetch candidate embeddings (O(1) lookup from VectorIndex, falling back to provider)
+        id_map = self._get_id_map()
         for candidate in candidates:
             vector = None
-            if hasattr(self.index, "ids") and hasattr(self.index, "vectors") and self.index.vectors is not None:
-                try:
-                    idx = self.index.ids.index(candidate.id)
+            if id_map and getattr(self.index, "vectors", None) is not None:
+                idx = id_map.get(candidate.id)
+                if idx is not None:
                     vector = self.index.vectors[idx]
-                except ValueError:
-                    pass
 
             if vector is None:
                 # Fallback to direct embedding if not present in vector index

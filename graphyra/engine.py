@@ -210,7 +210,7 @@ class Graphyra:
                 print("       |")
                 print("       v")
 
-    def retrieve(self, question: str, config=None) -> dict:
+    def retrieve(self, question: str, config=None, ranking_policy=None) -> dict:
         """
         Process a natural language question.
         1. Detects entities mentioned in the query (and run parallel semantic discovery if injected).
@@ -343,14 +343,14 @@ class Graphyra:
         
         # 5. Evidence Ranking & Slicing
         if self.evidence_ranker:
-            from graphyra.retrieval.ranking.policy import RankingPolicy
-            ranking_policy = RankingPolicy(
-                enable_bm25=True,
-                enable_semantic=True if (self.embedding_engine and self.vector_index) else False,
-                enable_reranker=False,
-                strategy="graph_centric"
+            from dataclasses import replace
+            from graphyra.config.ranking import DEFAULT_RANKING_POLICY
+            base_policy = ranking_policy or DEFAULT_RANKING_POLICY
+            ranking_policy_eff = replace(
+                base_policy,
+                enable_semantic=base_policy.enable_semantic and bool(self.embedding_engine and self.vector_index),
             )
-            ranked_chunks = self.evidence_ranker.rank(question, candidate_chunks, policy=ranking_policy)
+            ranked_chunks = self.evidence_ranker.rank(question, candidate_chunks, policy=ranking_policy_eff)
         else:
             ranked_chunks = list(candidate_chunks)
             
