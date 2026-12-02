@@ -133,6 +133,40 @@ class TestCandidateGenerationPhase2B(unittest.TestCase):
         )
         self.assertEqual(sum(1 for _, _, _, acc in hyb_eval.evaluate_candidates("q", None, state, chunks) if acc), 2)
 
+    def test_acceptance_policy_edge_cases(self):
+        state = SearchState(current_entity="ENT_1", evidence_context=[], traversal_path=["ENT_1"])
+        combiner = MRVCombiner(qw=1.0, cw=0.0, nw=0.0, ew=0.0)
+
+        # 1. Empty batch
+        ev = EvidenceEvaluator(_ConstQAScorer({}), _ZeroScorer(), _ZeroScorer(), _ZeroScorer(), combiner, 0.05, "floor", 0.35, 2)
+        self.assertEqual(ev.evaluate_candidates("q", None, state, []), [])
+
+        # 2. All candidates below floor
+        c_low = [Chunk(id=f"L_{i}", artifact_id="A", content="x") for i in range(3)]
+        ev_low = EvidenceEvaluator(_ConstQAScorer({c.id: 0.20 for c in c_low}), _ZeroScorer(), _ZeroScorer(), _ZeroScorer(), combiner, 0.05, "floor", 0.35, 2)
+        self.assertEqual(sum(1 for _, _, _, acc in ev_low.evaluate_candidates("q", None, state, c_low) if acc), 0)
+
+        # 3. Mixed-quality + fewer than K + more than K + deterministic tied scores
+        c_mix = [Chunk(id=f"M_{i}", artifact_id="A", content="x") for i in range(4)]
+        mix_scores = {"M_0": 0.50, "M_1": 0.50, "M_2": 0.90, "M_3": 0.10}
+        ev_topk_large = EvidenceEvaluator(_ConstQAScorer(mix_scores), _ZeroScorer(), _ZeroScorer(), _ZeroScorer(), combiner, 0.05, "top_k", 0.35, 10)
+        self.assertEqual(sum(1 for _, _, _, acc in ev_topk_large.evaluate_candidates("q", None, state, c_mix) if acc), 4)
+
+        ev_hyb = EvidenceEvaluator(_ConstQAScorer(mix_scores), _ZeroScorer(), _ZeroScorer(), _ZeroScorer(), combiner, 0.05, "hybrid", 0.35, 2)
+        res1 = [c.id for c, _, _, acc in ev_hyb.evaluate_candidates("q", None, state, c_mix) if acc]
+        res2 = [c.id for c, _, _, acc in ev_hyb.evaluate_candidates("q", None, state, c_mix) if acc]
+        self.assertEqual(res1, res2)
+        self.assertEqual(len(res1), 2)
+        self.assertIn("M_2", res1)
+
+        # 4. Multi-batch survival across expansion steps
+        batch1 = [Chunk(id="B1_0", artifact_id="A", content="x"), Chunk(id="B1_1", artifact_id="A", content="y")]
+        batch2 = [Chunk(id="B2_0", artifact_id="A", content="z")]
+        ev_multi = EvidenceEvaluator(_ConstQAScorer({"B1_0": 0.8, "B1_1": 0.1, "B2_0": 0.7}), _ZeroScorer(), _ZeroScorer(), _ZeroScorer(), combiner, 0.05, "floor", 0.35, 2)
+        acc1 = [c.id for c, _, _, acc in ev_multi.evaluate_candidates("q", None, state, batch1) if acc]
+        acc2 = [c.id for c, _, _, acc in ev_multi.evaluate_candidates("q", None, state, batch2) if acc]
+        self.assertEqual(acc1 + acc2, ["B1_0", "B2_0"])
+
 
 if __name__ == "__main__":
     unittest.main()
