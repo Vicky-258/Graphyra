@@ -19,7 +19,8 @@ class Graphyra:
         embedding_engine=None,
         vector_index=None,
         fusion_engine=None,
-        evidence_ranker=None
+        evidence_ranker=None,
+        lexical_index=None,
     ):
         self.storage = storage
         self.entity_repo = EntityRepository(storage)
@@ -31,6 +32,7 @@ class Graphyra:
         self.vector_index = vector_index
         self.fusion_engine = fusion_engine
         self.evidence_ranker = evidence_ranker
+        self.lexical_index = lexical_index
 
     def _to_candidate_evidence(self, retrieval_result, mention_repo) -> list:
         from graphyra.models.traversal_models import CandidateEvidence
@@ -434,12 +436,16 @@ class Graphyra:
 
     def _retrieve_conventional(self, question: str, cfg, ranking_policy, chunk_repo) -> dict:
         """
-        Isolated conventional RAG path (Dense + Lexical + RRF + optional CrossEncoder).
+        Isolated conventional RAG path (Dense + Corpus-Wide BM25 + RRF k=60 + optional CrossEncoder).
         Never invokes TraversalEngine, ECB, MRV, GraphCentricStrategy, or StructuralQualityScorer.
         """
         from graphyra.models.traversal_models import CandidateEvidence
+        from graphyra.retrieval.ranking.fusion import RankFusionEngine
+
         candidate_chunks = []
         cand_by_id = {}
+        dense_list = []
+        lexical_list = []
 
         if cfg.enable_semantic_candidates and self.embedding_engine and self.vector_index:
             q_emb = self.embedding_engine.get_query_embedding(question)
@@ -448,8 +454,13 @@ class Graphyra:
                 top_k=cfg.semantic_candidate_top_k,
                 threshold=cfg.semantic_candidate_threshold,
             )
-            for rank_idx, s_res in enumerate(sem_results):
+            for s_res in sem_results:
                 if s_res.id in cand_by_id:
+                    ce = cand_by_id[s_res.id]
+                    if "SemanticSearch" not in ce.discovered_by:
+                        ce.discovered_by.append("SemanticSearch")
+                    if ce not in dense_list:
+                        dense_list.append(ce)
                     continue
                 chunk_obj = chunk_repo.get(s_res.id)
                 if chunk_obj:
@@ -461,11 +472,59 @@ class Graphyra:
                         paths=[],
                     )
                     ce.semantic_score = float(s_res.score)
-                    ce.final_score = float(s_res.score)
                     candidate_chunks.append(ce)
                     cand_by_id[chunk_obj.id] = ce
+                    dense_list.append(ce)
 
-        ranked_chunks = list(candidate_chunks)
+        if self.lexical_index and getattr(cfg, "lexical_candidate_top_k", 50) > 0:
+            lex_results = self.lexical_index.search(question, top_k=cfg.lexical_candidate_top_k)
+            for l_res in lex_results:
+                if l_res.id in cand_by_id:
+                    ce = cand_by_id[l_res.id]
+                    if "FTS5_BM25" not in ce.discovered_by:
+                        ce.discovered_by.append("FTS5_BM25")
+                    ce.bm25_score = float(l_res.score)
+                    if ce not in lexical_list:
+                        lexical_list.append(ce)
+                    continue
+                chunk_obj = chunk_repo.get(l_res.id)
+                if chunk_obj:
+                    ce = CandidateEvidence(
+                        chunk=chunk_obj,
+                        best_traversal_score=0.0,
+                        min_depth=0,
+                        discovered_by=["FTS5_BM25"],
+                        paths=[],
+                    )
+                    ce.bm25_score = float(l_res.score)
+                    candidate_chunks.append(ce)
+                    cand_by_id[chunk_obj.id] = ce
+                    lexical_list.append(ce)
+
+        rrf_k = getattr(ranking_policy, "rrf_k", 60) if ranking_policy else 60
+        active_lists = [lst for lst in (dense_list, lexical_list) if lst]
+        if active_lists:
+            ranked_chunks = RankFusionEngine(k=rrf_k).combine(candidate_chunks, active_lists)
+            for c in ranked_chunks:
+                c.final_score = c.rrf_score
+        else:
+            ranked_chunks = []
+
+        if (
+            ranking_policy is not None
+            and getattr(ranking_policy, "enable_reranker", False)
+            and self.evidence_ranker is not None
+            and getattr(self.evidence_ranker, "reranker_provider", None) is not None
+            and ranked_chunks
+        ):
+            rerank_limit = min(getattr(ranking_policy, "rerank_top_k", 20), len(ranked_chunks))
+            to_rerank = ranked_chunks[:rerank_limit]
+            tail = ranked_chunks[rerank_limit:]
+            reranked = self.evidence_ranker.reranker_provider.rerank(question, to_rerank)
+            for c in reranked:
+                c.final_score = c.reranker_score
+            ranked_chunks = reranked + tail
+
         selected_chunks = ranked_chunks[:cfg.evidence_limit]
 
         visited_artifacts = []
