@@ -10,10 +10,19 @@ class EmbeddingIndexer:
     full rebuilds, and auto-recovery on model drift.
     """
 
-    def __init__(self, chunk_repo, embedding_engine: EmbeddingEngine, vector_index: VectorIndex):
+    def __init__(
+        self,
+        chunk_repo,
+        embedding_engine: EmbeddingEngine,
+        vector_index: VectorIndex,
+        artifact_repo=None,
+        contextualize: bool = False,
+    ):
         self.chunk_repo = chunk_repo
         self.embedding_engine = embedding_engine
         self.vector_index = vector_index
+        self.artifact_repo = artifact_repo
+        self.contextualize = contextualize
 
     def index_chunks(self, chunks: List[Chunk]) -> int:
         """
@@ -21,11 +30,24 @@ class EmbeddingIndexer:
         """
         self.vector_index.load_index()
         
-        to_index = [c for c in chunks if c.id not in self.vector_index.ids]
+        existing_ids = set(self.vector_index.ids)
+        to_index = [c for c in chunks if c.id not in existing_ids]
         if not to_index:
             return 0
 
-        texts = [c.content for c in to_index]
+        if self.contextualize:
+            from graphyra.semantic.contextualize import format_contextualized_chunk
+            title_cache = {}
+            texts = []
+            for c in to_index:
+                title = title_cache.get(c.artifact_id)
+                if title is None and self.artifact_repo is not None:
+                    art = self.artifact_repo.get(c.artifact_id)
+                    title = art.title if art else ""
+                    title_cache[c.artifact_id] = title
+                texts.append(format_contextualized_chunk(c, title or None))
+        else:
+            texts = [c.content for c in to_index]
         batch_size = 64
         embeddings = []
         for i in range(0, len(texts), batch_size):
