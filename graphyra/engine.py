@@ -446,6 +446,8 @@ class Graphyra:
         cand_by_id = {}
         dense_list = []
         lexical_list = []
+        graph_list = []
+        graph_stats = {}
 
         if cfg.enable_semantic_candidates and self.embedding_engine and self.vector_index:
             q_emb = self.embedding_engine.get_query_embedding(question)
@@ -501,8 +503,36 @@ class Graphyra:
                     cand_by_id[chunk_obj.id] = ce
                     lexical_list.append(ce)
 
+        if getattr(cfg, "enable_graph_candidates", False) and getattr(cfg, "graph_candidate_top_k", 50) > 0:
+            if not hasattr(self, "_additive_graph_retriever") or self._additive_graph_retriever is None:
+                from graphyra.retrieval.additive_graph import AdditiveGraphRetriever
+                self._additive_graph_retriever = AdditiveGraphRetriever(
+                    self.storage,
+                    entity_repo=self.entity_repo,
+                    chunk_repo=chunk_repo,
+                    artifact_repo=self.artifact_repo,
+                    alias_manager=self.alias_manager,
+                )
+            g_cands, graph_stats = self._additive_graph_retriever.retrieve(
+                question,
+                top_k=cfg.graph_candidate_top_k,
+            )
+            for g_ce in g_cands:
+                if g_ce.id in cand_by_id:
+                    ce = cand_by_id[g_ce.id]
+                    if "GraphAdditive" not in ce.discovered_by:
+                        ce.discovered_by.append("GraphAdditive")
+                    ce.best_traversal_score = g_ce.best_traversal_score
+                    ce.min_depth = g_ce.min_depth
+                    if ce not in graph_list:
+                        graph_list.append(ce)
+                else:
+                    candidate_chunks.append(g_ce)
+                    cand_by_id[g_ce.id] = g_ce
+                    graph_list.append(g_ce)
+
         rrf_k = getattr(ranking_policy, "rrf_k", 60) if ranking_policy else 60
-        active_lists = [lst for lst in (dense_list, lexical_list) if lst]
+        active_lists = [lst for lst in (dense_list, lexical_list, graph_list) if lst]
         if active_lists:
             ranked_chunks = RankFusionEngine(k=rrf_k).combine(candidate_chunks, active_lists)
             for c in ranked_chunks:
@@ -540,6 +570,7 @@ class Graphyra:
             "chunks": selected_chunks,
             "paths": [],
             "retrieval_mode": "conventional",
+            "graph_stats": graph_stats,
         }
         if cfg.return_candidates:
             res["candidate_chunks"] = candidate_chunks

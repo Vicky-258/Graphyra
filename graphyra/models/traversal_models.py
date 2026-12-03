@@ -88,6 +88,8 @@ class RetrievalConfig:
     semantic_candidate_threshold: float = 0.0
     retrieval_mode: str = "experimental"  # "experimental" or "conventional"
     lexical_candidate_top_k: int = 50
+    enable_graph_candidates: bool = False
+    graph_candidate_top_k: int = 50
 
 
 @dataclass
