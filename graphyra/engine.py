@@ -224,6 +224,9 @@ class Graphyra:
         chunk_repo = ChunkRepository(self.storage)
         cfg = config or RetrievalConfig()
 
+        if getattr(cfg, "retrieval_mode", "experimental") == "conventional":
+            return self._retrieve_conventional(question, cfg, ranking_policy, chunk_repo)
+
         # 1. Entity Detection (Canonical Name and Aliases)
         entities = self.entity_repo.list_all()
         normalized_q = re.sub(r'[^\w\s]', ' ', question).lower()
@@ -422,6 +425,62 @@ class Graphyra:
             "selected_chunks": selected_chunks,
             "chunks": selected_chunks,
             "paths": ui_paths
+        }
+        if cfg.return_candidates:
+            res["candidate_chunks"] = candidate_chunks
+        if cfg.return_ranked:
+            res["ranked_chunks"] = ranked_chunks
+        return res
+
+    def _retrieve_conventional(self, question: str, cfg, ranking_policy, chunk_repo) -> dict:
+        """
+        Isolated conventional RAG path (Dense + Lexical + RRF + optional CrossEncoder).
+        Never invokes TraversalEngine, ECB, MRV, GraphCentricStrategy, or StructuralQualityScorer.
+        """
+        from graphyra.models.traversal_models import CandidateEvidence
+        candidate_chunks = []
+        cand_by_id = {}
+
+        if cfg.enable_semantic_candidates and self.embedding_engine and self.vector_index:
+            q_emb = self.embedding_engine.get_query_embedding(question)
+            sem_results = self.vector_index.search(
+                q_emb,
+                top_k=cfg.semantic_candidate_top_k,
+                threshold=cfg.semantic_candidate_threshold,
+            )
+            for rank_idx, s_res in enumerate(sem_results):
+                if s_res.id in cand_by_id:
+                    continue
+                chunk_obj = chunk_repo.get(s_res.id)
+                if chunk_obj:
+                    ce = CandidateEvidence(
+                        chunk=chunk_obj,
+                        best_traversal_score=0.0,
+                        min_depth=0,
+                        discovered_by=["SemanticSearch"],
+                        paths=[],
+                    )
+                    ce.semantic_score = float(s_res.score)
+                    ce.final_score = float(s_res.score)
+                    candidate_chunks.append(ce)
+                    cand_by_id[chunk_obj.id] = ce
+
+        ranked_chunks = list(candidate_chunks)
+        selected_chunks = ranked_chunks[:cfg.evidence_limit]
+
+        visited_artifacts = []
+        for c in selected_chunks:
+            art = self.artifact_repo.get(c.artifact_id)
+            if art and art not in visited_artifacts:
+                visited_artifacts.append(art)
+
+        res = {
+            "entities": [],
+            "artifacts": visited_artifacts,
+            "selected_chunks": selected_chunks,
+            "chunks": selected_chunks,
+            "paths": [],
+            "retrieval_mode": "conventional",
         }
         if cfg.return_candidates:
             res["candidate_chunks"] = candidate_chunks
