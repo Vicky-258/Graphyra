@@ -154,6 +154,8 @@ class ContextualizedFTS5Index:
         If no alias matches, returns original search results directly without overhead.
         """
         expanded_q, matched = expand_query_with_aliases(query, aliases=aliases)
+        if top_k <= 0:
+            return [], matched
         orig_hits = self.search(query, top_k=top_k)
         if expanded_q == (query or ""):
             return orig_hits, matched
@@ -169,9 +171,14 @@ class ContextualizedFTS5Index:
             rrf_scores[h.chunk_id] = rrf_scores.get(h.chunk_id, 0.0) + 1.0 / (rrf_k + h.rank)
             via.setdefault(h.chunk_id, []).append("alias_expanded")
 
-        ordered = sorted(rrf_scores.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)
+        ordered = sorted(rrf_scores.items(), key=lambda kv: (-kv[1], kv[0]))[:top_k]
         fused = [
-            LexicalHit(chunk_id=cid, score=sc, rank=idx, matched_via=tuple(via[cid]))
+            LexicalHit(
+                chunk_id=cid,
+                score=sc,
+                rank=idx,
+                matched_via=tuple(dict.fromkeys(via[cid])),
+            )
             for idx, (cid, sc) in enumerate(ordered, 1)
         ]
         return fused, matched

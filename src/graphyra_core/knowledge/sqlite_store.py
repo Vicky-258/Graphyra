@@ -18,7 +18,7 @@ from graphyra_core.knowledge.assertions import (
 )
 from graphyra_core.knowledge.entities import Entity
 from graphyra_core.knowledge.relationships import Directionality, Relationship
-from graphyra_core.knowledge.resolution import EntityMention
+from graphyra_core.knowledge.resolution import EntityMention, MentionEntityLink, MentionLinkKind
 from graphyra_core.knowledge.store import KnowledgeStore
 from graphyra_core.knowledge.validation import (
     KnowledgeValidationError,
@@ -28,7 +28,7 @@ from graphyra_core.knowledge.validation import (
     validate_relationship,
 )
 
-KNOWLEDGE_SCHEMA_VERSION = "1.0"
+KNOWLEDGE_SCHEMA_VERSION = "2.0"
 
 
 class DuplicateRecordError(KnowledgeValidationError):
@@ -93,12 +93,15 @@ class SQLiteKnowledgeStore(KnowledgeStore):
                 "SELECT value FROM schema_metadata WHERE key = 'schema_version'"
             ).fetchone()
             ver = row[0] if row else None
-            if ver != KNOWLEDGE_SCHEMA_VERSION:
-                self.close()
-                raise UnsupportedKnowledgeSchemaError(
-                    f"Unsupported knowledge schema_version {ver!r}; expected {KNOWLEDGE_SCHEMA_VERSION!r}."
-                )
-            return
+            if ver == KNOWLEDGE_SCHEMA_VERSION:
+                return
+            if ver == "1.0":
+                self._migrate_v1_to_v2(conn)
+                return
+            self.close()
+            raise UnsupportedKnowledgeSchemaError(
+                f"Unsupported knowledge schema_version {ver!r}; expected {KNOWLEDGE_SCHEMA_VERSION!r}."
+            )
 
         with conn:
             conn.executescript(
@@ -167,6 +170,15 @@ class SQLiteKnowledgeStore(KnowledgeStore):
                     qualifiers_json TEXT NOT NULL,
                     metadata_json TEXT NOT NULL
                 );
+                CREATE TABLE mention_entity_links (
+                    mention_id TEXT NOT NULL REFERENCES mentions(id) ON DELETE CASCADE,
+                    entity_id TEXT NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+                    link_kind TEXT NOT NULL CHECK(link_kind IN ('provisional', 'resolved')),
+                    status TEXT NOT NULL DEFAULT 'active',
+                    provenance TEXT NOT NULL DEFAULT '',
+                    metadata_json TEXT NOT NULL,
+                    PRIMARY KEY (mention_id, entity_id, link_kind)
+                );
                 CREATE INDEX idx_entities_name ON entities(canonical_name);
                 CREATE INDEX idx_aliases_alias ON entity_aliases(alias);
                 CREATE INDEX idx_mentions_doc_blk ON mentions(document_id, block_id);
@@ -176,10 +188,63 @@ class SQLiteKnowledgeStore(KnowledgeStore):
                 CREATE INDEX idx_rel_subj ON relationships(subject_id);
                 CREATE INDEX idx_rel_obj ON relationships(object_id);
                 CREATE INDEX idx_rel_pred ON relationships(predicate);
+                CREATE INDEX idx_mel_mention ON mention_entity_links(mention_id);
+                CREATE INDEX idx_mel_entity ON mention_entity_links(entity_id);
+                CREATE INDEX idx_mel_kind ON mention_entity_links(link_kind);
                 """
             )
             conn.execute(
                 "INSERT INTO schema_metadata (key, value) VALUES ('schema_version', ?)",
+                (KNOWLEDGE_SCHEMA_VERSION,),
+            )
+
+    def _migrate_v1_to_v2(self, conn: sqlite3.Connection) -> None:
+        """Transactionally migrate schema v1.0 to v2.0 by adding mention_entity_links."""
+        with conn:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS mention_entity_links (
+                    mention_id TEXT NOT NULL REFERENCES mentions(id) ON DELETE CASCADE,
+                    entity_id TEXT NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+                    link_kind TEXT NOT NULL CHECK(link_kind IN ('provisional', 'resolved')),
+                    status TEXT NOT NULL DEFAULT 'active',
+                    provenance TEXT NOT NULL DEFAULT '',
+                    metadata_json TEXT NOT NULL,
+                    PRIMARY KEY (mention_id, entity_id, link_kind)
+                );
+                CREATE INDEX IF NOT EXISTS idx_mel_mention ON mention_entity_links(mention_id);
+                CREATE INDEX IF NOT EXISTS idx_mel_entity ON mention_entity_links(entity_id);
+                CREATE INDEX IF NOT EXISTS idx_mel_kind ON mention_entity_links(link_kind);
+                """
+            )
+            rows = conn.execute(
+                "SELECT id, metadata_json FROM mentions ORDER BY id ASC"
+            ).fetchall()
+            for mention_id, meta_raw in rows:
+                meta = _loads_dict(meta_raw)
+                ent_id = meta.get("provisional_entity_id")
+                if isinstance(ent_id, str) and ent_id.strip():
+                    exists = conn.execute(
+                        "SELECT 1 FROM entities WHERE id = ?", (ent_id,)
+                    ).fetchone()
+                    if exists:
+                        conn.execute(
+                            """
+                            INSERT OR IGNORE INTO mention_entity_links (
+                                mention_id, entity_id, link_kind, status, provenance, metadata_json
+                            ) VALUES (?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                mention_id,
+                                ent_id,
+                                MentionLinkKind.PROVISIONAL,
+                                "active",
+                                "migrated_from_v1_metadata",
+                                "{}",
+                            ),
+                        )
+            conn.execute(
+                "UPDATE schema_metadata SET value = ? WHERE key = 'schema_version'",
                 (KNOWLEDGE_SCHEMA_VERSION,),
             )
 
@@ -329,6 +394,130 @@ class SQLiteKnowledgeStore(KnowledgeStore):
             FROM mentions ORDER BY id ASC
             """
         ).fetchall()
+        return tuple(self._row_to_mention(r) for r in rows)
+
+    def list_mentions_by_block(self, document_id: str, block_id: str) -> Tuple[EntityMention, ...]:
+        """Return all mentions in a specific (document_id, block_id), ordered deterministically."""
+        conn = self._ensure_open()
+        rows = conn.execute(
+            """
+            SELECT id, surface_text, entity_type_hint, document_id, section_id,
+                   block_id, chunk_id, start_offset, end_offset, quoted_text,
+                   offset_unit, metadata_json
+            FROM mentions
+            WHERE document_id = ? AND block_id = ?
+            ORDER BY start_offset ASC, id ASC
+            """,
+            (document_id, block_id),
+        ).fetchall()
+        return tuple(self._row_to_mention(r) for r in rows)
+
+    # --- Mention-to-Entity linkage operations ---
+
+    def link_mention_to_entity(self, link: MentionEntityLink) -> None:
+        """Persist a first-class mention-to-entity link; rejects duplicates and missing references."""
+        if not isinstance(link, MentionEntityLink):
+            raise KnowledgeValidationError(f"Expected MentionEntityLink, got {type(link).__name__}.")
+        if not link.mention_id or not link.mention_id.strip():
+            raise KnowledgeValidationError("MentionEntityLink.mention_id must be non-empty.")
+        if not link.entity_id or not link.entity_id.strip():
+            raise KnowledgeValidationError("MentionEntityLink.entity_id must be non-empty.")
+        if link.link_kind not in MentionLinkKind.VALID:
+            raise KnowledgeValidationError(
+                f"Invalid MentionEntityLink.link_kind {link.link_kind!r}; must be one of {sorted(MentionLinkKind.VALID)}."
+            )
+        if not link.status or not link.status.strip():
+            raise KnowledgeValidationError("MentionEntityLink.status must be non-empty.")
+
+        conn = self._ensure_open()
+        if not conn.execute("SELECT 1 FROM mentions WHERE id = ?", (link.mention_id,)).fetchone():
+            raise KnowledgeValidationError(f"Unknown mention_id '{link.mention_id}'.")
+        if not conn.execute("SELECT 1 FROM entities WHERE id = ?", (link.entity_id,)).fetchone():
+            raise KnowledgeValidationError(f"Unknown entity_id '{link.entity_id}'.")
+
+        try:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO mention_entity_links (
+                        mention_id, entity_id, link_kind, status, provenance, metadata_json
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        link.mention_id,
+                        link.entity_id,
+                        link.link_kind,
+                        link.status,
+                        link.provenance,
+                        _dumps_canonical(link.metadata),
+                    ),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise DuplicateRecordError(
+                f"Duplicate mention-entity link ({link.mention_id}, {link.entity_id}, {link.link_kind}): {exc}"
+            ) from exc
+
+    def _row_to_mention_link(self, row: Tuple[Any, ...]) -> MentionEntityLink:
+        return MentionEntityLink(
+            mention_id=row[0],
+            entity_id=row[1],
+            link_kind=row[2],
+            status=row[3],
+            provenance=row[4],
+            metadata=_loads_dict(row[5]),
+        )
+
+    def get_entity_links_for_mention(self, mention_id: str) -> Tuple[MentionEntityLink, ...]:
+        """Return all entity links for a given mention_id, ordered deterministically."""
+        conn = self._ensure_open()
+        rows = conn.execute(
+            """
+            SELECT mention_id, entity_id, link_kind, status, provenance, metadata_json
+            FROM mention_entity_links
+            WHERE mention_id = ?
+            ORDER BY link_kind ASC, entity_id ASC
+            """,
+            (mention_id,),
+        ).fetchall()
+        return tuple(self._row_to_mention_link(r) for r in rows)
+
+    def list_mentions_for_entity(
+        self,
+        entity_id: str,
+        link_kind: Optional[str] = None,
+    ) -> Tuple[EntityMention, ...]:
+        """Return all mentions linked to entity_id via SQL JOIN, ordered deterministically."""
+        if link_kind is not None and link_kind not in MentionLinkKind.VALID:
+            raise KnowledgeValidationError(
+                f"Invalid link_kind {link_kind!r}; must be one of {sorted(MentionLinkKind.VALID)}."
+            )
+        conn = self._ensure_open()
+        if link_kind is None:
+            rows = conn.execute(
+                """
+                SELECT DISTINCT m.id, m.surface_text, m.entity_type_hint, m.document_id, m.section_id,
+                       m.block_id, m.chunk_id, m.start_offset, m.end_offset, m.quoted_text,
+                       m.offset_unit, m.metadata_json
+                FROM mentions m
+                JOIN mention_entity_links l ON l.mention_id = m.id
+                WHERE l.entity_id = ?
+                ORDER BY m.document_id ASC, m.block_id ASC, m.start_offset ASC, m.id ASC
+                """,
+                (entity_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT DISTINCT m.id, m.surface_text, m.entity_type_hint, m.document_id, m.section_id,
+                       m.block_id, m.chunk_id, m.start_offset, m.end_offset, m.quoted_text,
+                       m.offset_unit, m.metadata_json
+                FROM mentions m
+                JOIN mention_entity_links l ON l.mention_id = m.id
+                WHERE l.entity_id = ? AND l.link_kind = ?
+                ORDER BY m.document_id ASC, m.block_id ASC, m.start_offset ASC, m.id ASC
+                """,
+                (entity_id, link_kind),
+            ).fetchall()
         return tuple(self._row_to_mention(r) for r in rows)
 
     # --- Assertion & Evidence operations ---
@@ -554,6 +743,69 @@ class SQLiteKnowledgeStore(KnowledgeStore):
         ).fetchall()
         return tuple(self._row_to_relationship(r) for r in rows)
 
+    def list_retrieval_eligible_relationships(
+        self,
+        entity_id: Optional[str] = None,
+        direction: str = "both",
+    ) -> Tuple[Relationship, ...]:
+        """
+        Return relationships backed by a supported, positive assertion with >= 1 evidence span.
+        Preserves stored subject/predicate/object and directionality without rewriting semantics.
+        """
+        if direction not in ("both", "outgoing", "incoming"):
+            raise ValueError(f"Invalid direction {direction!r}; must be 'both', 'outgoing', or 'incoming'.")
+        conn = self._ensure_open()
+        base_sql = """
+            SELECT r.id, r.subject_id, r.predicate, r.object_id, r.directionality,
+                   r.originating_assertion_id, r.qualifiers_json, r.metadata_json
+            FROM relationships r
+            JOIN assertions a ON r.originating_assertion_id = a.id
+            JOIN entities es ON r.subject_id = es.id
+            JOIN entities eo ON r.object_id = eo.id
+            WHERE r.originating_assertion_id IS NOT NULL
+              AND a.status = 'supported'
+              AND a.polarity = 'positive'
+              AND EXISTS (
+                  SELECT 1 FROM assertion_evidence ae WHERE ae.assertion_id = a.id
+              )
+        """
+        params: Tuple[Any, ...] = ()
+        if entity_id is not None:
+            if direction == "outgoing":
+                base_sql += " AND r.subject_id = ?"
+                params = (entity_id,)
+            elif direction == "incoming":
+                base_sql += " AND r.object_id = ?"
+                params = (entity_id,)
+            else:
+                base_sql += " AND (r.subject_id = ? OR r.object_id = ?)"
+                params = (entity_id, entity_id)
+        base_sql += " ORDER BY r.id ASC"
+        rows = conn.execute(base_sql, params).fetchall()
+        return tuple(self._row_to_relationship(r) for r in rows)
+
+    def is_relationship_retrieval_eligible(self, relationship_id: str) -> bool:
+        """Return True iff relationship_id exists and satisfies all retrieval eligibility criteria."""
+        conn = self._ensure_open()
+        row = conn.execute(
+            """
+            SELECT 1
+            FROM relationships r
+            JOIN assertions a ON r.originating_assertion_id = a.id
+            JOIN entities es ON r.subject_id = es.id
+            JOIN entities eo ON r.object_id = eo.id
+            WHERE r.id = ?
+              AND r.originating_assertion_id IS NOT NULL
+              AND a.status = 'supported'
+              AND a.polarity = 'positive'
+              AND EXISTS (
+                  SELECT 1 FROM assertion_evidence ae WHERE ae.assertion_id = a.id
+              )
+            """,
+            (relationship_id,),
+        ).fetchone()
+        return row is not None
+
     def get_evidence_for_relationship(self, relationship_id: str) -> Tuple[EvidenceSpan, ...]:
         conn = self._ensure_open()
         row = conn.execute(
@@ -635,6 +887,23 @@ class SQLiteKnowledgeStore(KnowledgeStore):
                             _dumps_canonical(m.metadata),
                         ),
                     )
+                    prov_ent_id = m.metadata.get("provisional_entity_id")
+                    if isinstance(prov_ent_id, str) and prov_ent_id.strip():
+                        conn.execute(
+                            """
+                            INSERT INTO mention_entity_links (
+                                mention_id, entity_id, link_kind, status, provenance, metadata_json
+                            ) VALUES (?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                m.id,
+                                prov_ent_id,
+                                MentionLinkKind.PROVISIONAL,
+                                "active",
+                                result.provider_id,
+                                "{}",
+                            ),
+                        )
                 for a in result.assertions:
                     conn.execute(
                         """

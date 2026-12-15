@@ -32,6 +32,28 @@ class ChunkRecord:
         return str(val).strip() if val and str(val).strip() else None
 
 
+@dataclass(frozen=True)
+class BlockChunkMatch:
+    chunk_id: str
+    artifact_id: str
+    block_id: str
+    mapping_precision: str
+    chunk_block_start: Optional[int] = None
+    chunk_block_end: Optional[int] = None
+    overlap_start: Optional[int] = None
+    overlap_end: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class BlockChunkLookupResult:
+    artifact_id: str
+    block_id: str
+    mapping_status: str
+    matches: Tuple[BlockChunkMatch, ...] = ()
+    start_offset: Optional[int] = None
+    end_offset: Optional[int] = None
+
+
 def _parse_json(raw: Optional[str]) -> Dict[str, object]:
     if not raw:
         return {}
@@ -137,3 +159,155 @@ class ReadOnlyCorpus:
                 """
             ).fetchall()
         return [(r[0], r[1]) for r in rows]
+
+    def _list_chunks_for_artifact(self, artifact_id: str) -> List[ChunkRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id, artifact_id, content, metadata FROM chunks WHERE artifact_id = ? ORDER BY id ASC",
+                (artifact_id,),
+            ).fetchall()
+        return [ChunkRecord(r[0], r[1], r[2], _parse_json(r[3])) for r in rows]
+
+    @staticmethod
+    def _chunk_references_block(chunk: ChunkRecord, block_id: str) -> bool:
+        sb_ids = chunk.metadata.get("source_block_ids")
+        if isinstance(sb_ids, list) and block_id in sb_ids:
+            return True
+        if chunk.metadata.get("block_id") == block_id:
+            return True
+        return False
+
+    @staticmethod
+    def _extract_block_ranges(chunk: ChunkRecord, block_id: str) -> List[Tuple[int, int]]:
+        raw_ranges = chunk.metadata.get("source_block_ranges")
+        if not isinstance(raw_ranges, list):
+            return []
+        ranges: List[Tuple[int, int]] = []
+        for entry in raw_ranges:
+            if not isinstance(entry, dict) or entry.get("block_id") != block_id:
+                continue
+            s = entry.get("start_offset")
+            e = entry.get("end_offset")
+            if (
+                not isinstance(s, bool)
+                and not isinstance(e, bool)
+                and isinstance(s, int)
+                and isinstance(e, int)
+                and s >= 0
+                and e > s
+            ):
+                ranges.append((s, e))
+        return ranges
+
+    def find_chunks_for_block(self, artifact_id: str, block_id: str) -> Tuple[BlockChunkMatch, ...]:
+        """Deterministically return chunks referencing (artifact_id, block_id), with exact ranges when available."""
+        if not artifact_id or not block_id:
+            return ()
+        matches: List[BlockChunkMatch] = []
+        for chunk in self._list_chunks_for_artifact(artifact_id):
+            ranges = self._extract_block_ranges(chunk, block_id)
+            if ranges:
+                for cs, ce in ranges:
+                    matches.append(
+                        BlockChunkMatch(
+                            chunk_id=chunk.id,
+                            artifact_id=artifact_id,
+                            block_id=block_id,
+                            mapping_precision="exact_span",
+                            chunk_block_start=cs,
+                            chunk_block_end=ce,
+                        )
+                    )
+            elif self._chunk_references_block(chunk, block_id):
+                matches.append(
+                    BlockChunkMatch(
+                        chunk_id=chunk.id,
+                        artifact_id=artifact_id,
+                        block_id=block_id,
+                        mapping_precision="block_only",
+                    )
+                )
+        return tuple(matches)
+
+    def find_chunks_for_block_span(
+        self,
+        artifact_id: str,
+        block_id: str,
+        start_offset: int,
+        end_offset: int,
+    ) -> BlockChunkLookupResult:
+        """
+        Deterministically map [start_offset, end_offset) in (artifact_id, block_id) to overlapping chunk(s).
+        Distinguishes 'exact_span', 'block_only' (legacy records lacking offsets), and 'unavailable'.
+        """
+        if isinstance(start_offset, bool) or not isinstance(start_offset, int) or start_offset < 0:
+            raise ValueError(f"start_offset must be a non-negative int (got {start_offset!r}).")
+        if isinstance(end_offset, bool) or not isinstance(end_offset, int) or end_offset <= start_offset:
+            raise ValueError(f"end_offset ({end_offset!r}) must be > start_offset ({start_offset!r}).")
+        if not artifact_id or not block_id:
+            return BlockChunkLookupResult(
+                artifact_id=artifact_id,
+                block_id=block_id,
+                mapping_status="unavailable",
+                start_offset=start_offset,
+                end_offset=end_offset,
+            )
+
+        exact_matches: List[BlockChunkMatch] = []
+        block_only_matches: List[BlockChunkMatch] = []
+        saw_any_exact_range_for_block = False
+
+        for chunk in self._list_chunks_for_artifact(artifact_id):
+            ranges = self._extract_block_ranges(chunk, block_id)
+            if ranges:
+                saw_any_exact_range_for_block = True
+                for cs, ce in ranges:
+                    if cs < end_offset and start_offset < ce:
+                        exact_matches.append(
+                            BlockChunkMatch(
+                                chunk_id=chunk.id,
+                                artifact_id=artifact_id,
+                                block_id=block_id,
+                                mapping_precision="exact_span",
+                                chunk_block_start=cs,
+                                chunk_block_end=ce,
+                                overlap_start=max(start_offset, cs),
+                                overlap_end=min(end_offset, ce),
+                            )
+                        )
+            elif self._chunk_references_block(chunk, block_id):
+                block_only_matches.append(
+                    BlockChunkMatch(
+                        chunk_id=chunk.id,
+                        artifact_id=artifact_id,
+                        block_id=block_id,
+                        mapping_precision="block_only",
+                    )
+                )
+
+        if exact_matches:
+            return BlockChunkLookupResult(
+                artifact_id=artifact_id,
+                block_id=block_id,
+                mapping_status="exact_span",
+                matches=tuple(exact_matches),
+                start_offset=start_offset,
+                end_offset=end_offset,
+            )
+        if not saw_any_exact_range_for_block and block_only_matches:
+            return BlockChunkLookupResult(
+                artifact_id=artifact_id,
+                block_id=block_id,
+                mapping_status="block_only",
+                matches=tuple(block_only_matches),
+                start_offset=start_offset,
+                end_offset=end_offset,
+            )
+        return BlockChunkLookupResult(
+            artifact_id=artifact_id,
+            block_id=block_id,
+            mapping_status="unavailable",
+            matches=(),
+            start_offset=start_offset,
+            end_offset=end_offset,
+        )

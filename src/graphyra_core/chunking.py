@@ -26,6 +26,15 @@ def _block_to_text(block: Block) -> str:
     return str(block.content).strip()
 
 
+def _block_to_text_with_offset(block: Block) -> Tuple[str, int]:
+    if isinstance(block.content, str):
+        raw = block.content
+        trimmed = raw.strip()
+        base_offset = len(raw) - len(raw.lstrip()) if trimmed else 0
+        return trimmed, base_offset
+    return _block_to_text(block), 0
+
+
 def _deterministic_chunk_id(doc_id: str, section_id: str, chunk_index: int, raw_content: str) -> str:
     payload = f"{doc_id}|{section_id}|{chunk_index}|{raw_content}".encode("utf-8")
     digest = hashlib.sha256(payload).hexdigest()[:16]
@@ -58,6 +67,7 @@ class ProvenanceChunk:
     block_kinds: Tuple[str, ...]
     raw_content: str
     contextualized_text: str
+    source_block_ranges: Tuple[Mapping[str, Any], ...] = ()
     metadata: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
     def to_chunk_record(self) -> ChunkRecord:
@@ -69,6 +79,7 @@ class ProvenanceChunk:
             "chunk_index": self.chunk_index,
             "source_block_ids": list(self.source_block_ids),
             "block_kinds": list(self.block_kinds),
+            "source_block_ranges": [dict(r) for r in self.source_block_ranges],
         })
         return ChunkRecord(
             id=self.id,
@@ -94,11 +105,12 @@ class StructuralChunker:
         buf_texts: List[str] = []
         buf_bids: List[str] = []
         buf_kinds: List[str] = []
+        buf_ranges: List[Dict[str, Any]] = []
         out: List[ProvenanceChunk] = []
         chunk_idx = 0
 
         def flush() -> None:
-            nonlocal chunk_idx, buf_texts, buf_bids, buf_kinds
+            nonlocal chunk_idx, buf_texts, buf_bids, buf_kinds, buf_ranges
             raw = self.policy.separator.join(buf_texts).strip()
             if len(raw) >= self.policy.min_chunk_chars:
                 cid = _deterministic_chunk_id(doc.id, sec.id, chunk_idx, raw)
@@ -122,6 +134,7 @@ class StructuralChunker:
                         block_kinds=tuple(buf_kinds),
                         raw_content=raw,
                         contextualized_text=ctx_text,
+                        source_block_ranges=tuple(buf_ranges),
                         metadata=MappingProxyType({"source_type": doc.source_type}),
                     )
                 )
@@ -129,9 +142,10 @@ class StructuralChunker:
             buf_texts = []
             buf_bids = []
             buf_kinds = []
+            buf_ranges = []
 
         for blk in sec.blocks:
-            btxt = _block_to_text(blk)
+            btxt, base_offset = _block_to_text_with_offset(blk)
             if not btxt:
                 continue
 
@@ -139,10 +153,15 @@ class StructuralChunker:
             if len(btxt) > self.policy.max_chars:
                 if buf_texts:
                     flush()
-                for part in self._split_oversized(btxt):
+                for part, rel_start, rel_end in self._split_oversized_with_spans(btxt):
                     buf_texts = [part]
                     buf_bids = [blk.id]
                     buf_kinds = [blk.kind]
+                    buf_ranges = [{
+                        "block_id": blk.id,
+                        "start_offset": base_offset + rel_start,
+                        "end_offset": base_offset + rel_end,
+                    }]
                     flush()
                 continue
 
@@ -153,21 +172,40 @@ class StructuralChunker:
             buf_texts.append(btxt)
             buf_bids.append(blk.id)
             buf_kinds.append(blk.kind)
+            buf_ranges.append({
+                "block_id": blk.id,
+                "start_offset": base_offset,
+                "end_offset": base_offset + len(btxt),
+            })
 
         if buf_texts:
             flush()
         return out
 
-    def _split_oversized(self, text: str) -> List[str]:
+    def _split_oversized_with_spans(self, text: str) -> List[Tuple[str, int, int]]:
         limit = self.policy.max_chars
-        parts: List[str] = []
-        remaining = text.strip()
-        while len(remaining) > limit:
-            cut = remaining.rfind(" ", 0, limit + 1)
-            if cut <= 0:
-                cut = limit
-            parts.append(remaining[:cut].strip())
-            remaining = remaining[cut:].strip()
-        if remaining:
-            parts.append(remaining)
+        parts: List[Tuple[str, int, int]] = []
+        n = len(text)
+        cursor = 0
+        while cursor < n:
+            while cursor < n and text[cursor].isspace():
+                cursor += 1
+            if cursor >= n:
+                break
+            if n - cursor <= limit:
+                part = text[cursor:].rstrip()
+                if part:
+                    parts.append((part, cursor, cursor + len(part)))
+                break
+            cut = text.rfind(" ", cursor, cursor + limit + 1)
+            if cut <= cursor:
+                cut = cursor + limit
+            raw_slice = text[cursor:cut]
+            part = raw_slice.rstrip()
+            if part:
+                parts.append((part, cursor, cursor + len(part)))
+            cursor = cut
         return parts
+
+    def _split_oversized(self, text: str) -> List[str]:
+        return [part for part, _, _ in self._split_oversized_with_spans(text)]

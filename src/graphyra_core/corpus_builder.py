@@ -60,6 +60,7 @@ class CorpusStore:
                     entity_id TEXT NOT NULL,
                     alias TEXT NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_chunks_artifact ON chunks(artifact_id);
                 """
             )
             conn.commit()

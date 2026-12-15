@@ -4,6 +4,8 @@ from graphyra_core.adapters import DocumentAdapter, LegacyKnowledgeDocumentAdapt
 from graphyra_core.chunking import ChunkPolicy, ProvenanceChunk, StructuralChunker
 from graphyra_core.corpus import (
     ArtifactRecord,
+    BlockChunkLookupResult,
+    BlockChunkMatch,
     ChunkRecord,
     ReadOnlyCorpus,
     format_contextualized_text,
@@ -37,6 +39,8 @@ from graphyra_core.knowledge import (
     InMemoryKnowledgeStore,
     KnowledgeStore,
     KnowledgeValidationError,
+    MentionEntityLink,
+    MentionLinkKind,
     OffsetUnit,
     Relationship,
     ResolutionDecision,

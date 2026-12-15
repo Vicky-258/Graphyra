@@ -16,6 +16,8 @@ from graphyra_core.knowledge.resolution import (
     EntityDisambiguator,
     EntityMention,
     EntityResolver,
+    MentionEntityLink,
+    MentionLinkKind,
     ResolutionDecision,
     ResolutionOutcome,
 )
@@ -49,6 +51,8 @@ __all__ = [
     "Assertion",
     "ResolutionOutcome",
     "EntityMention",
+    "MentionEntityLink",
+    "MentionLinkKind",
     "ResolutionDecision",
     "AliasMatcher",
     "CandidateGenerator",

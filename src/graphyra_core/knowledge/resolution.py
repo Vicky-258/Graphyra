@@ -19,6 +19,12 @@ class ResolutionOutcome:
     VALID = frozenset({RESOLVED, AMBIGUOUS, UNRESOLVED, ABSTAINED})
 
 
+class MentionLinkKind:
+    PROVISIONAL = "provisional"
+    RESOLVED = "resolved"
+    VALID = frozenset({PROVISIONAL, RESOLVED})
+
+
 def _freeze_map(meta: Optional[Mapping[str, Any]]) -> Mapping[str, Any]:
     return MappingProxyType(dict(meta)) if meta else MappingProxyType({})
 
@@ -31,6 +37,22 @@ class EntityMention:
     surface_text: str
     evidence: EvidenceSpan
     entity_type_hint: Optional[str] = None
+    metadata: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.metadata, MappingProxyType):
+            object.__setattr__(self, "metadata", _freeze_map(self.metadata))
+
+
+@dataclass(frozen=True)
+class MentionEntityLink:
+    """First-class linkage between an EntityMention and an Entity."""
+
+    mention_id: str
+    entity_id: str
+    link_kind: str = MentionLinkKind.PROVISIONAL
+    status: str = "active"
+    provenance: str = ""
     metadata: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
     def __post_init__(self) -> None:
