@@ -2,10 +2,11 @@
 
 Minimal, standard-library-only foundation for Graphyra's architectural reset.
 
-## Scope (Phases 1–3B)
+## Scope (Phases 1–4A)
 - **Read-only SQLite corpus access & contextualized FTS5 BM25** (`ReadOnlyCorpus`, `ContextualizedFTS5Index`, `VERIFIED_CORPUS_ALIASES`).
 - **Canonical Document, Narrative Filter & Structural Chunker** (`Document`, `NarrativeFilter`, `StructuralChunker`, `CorpusStore`).
 - **Knowledge Representation & Deterministic Extraction Baseline** (`Entity`, `Relationship`, `Assertion`, `EvidenceSpan`, `InMemoryKnowledgeStore`, `DeterministicExtractionProvider`).
+- **Persistent SQLite KnowledgeStore** (`SQLiteKnowledgeStore`, transactional persistence, schema versioning, foreign-key enforcement, and provenance-linked relationship promotion). See [docs/sqlite_knowledge_store.md](docs/sqlite_knowledge_store.md).
 
 ## Reused Behavior & Sources
 | Behavior | New Location | Verified Legacy Source |

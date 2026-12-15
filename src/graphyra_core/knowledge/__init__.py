@@ -19,6 +19,12 @@ from graphyra_core.knowledge.resolution import (
     ResolutionDecision,
     ResolutionOutcome,
 )
+from graphyra_core.knowledge.sqlite_store import (
+    KNOWLEDGE_SCHEMA_VERSION,
+    DuplicateRecordError,
+    SQLiteKnowledgeStore,
+    UnsupportedKnowledgeSchemaError,
+)
 from graphyra_core.knowledge.store import InMemoryKnowledgeStore, KnowledgeStore
 from graphyra_core.knowledge.validation import (
     KnowledgeValidationError,
@@ -57,4 +63,8 @@ __all__ = [
     "validate_knowledge_collection",
     "KnowledgeStore",
     "InMemoryKnowledgeStore",
+    "KNOWLEDGE_SCHEMA_VERSION",
+    "DuplicateRecordError",
+    "UnsupportedKnowledgeSchemaError",
+    "SQLiteKnowledgeStore",
 ]
