@@ -1,4 +1,4 @@
-"""Graphyra-Core: minimal, stdlib-only document model, corpus construction & contextualized lexical retrieval."""
+"""Graphyra-Core: minimal, stdlib-only document model, corpus construction, knowledge contracts & lexical retrieval."""
 
 from graphyra_core.adapters import DocumentAdapter, LegacyKnowledgeDocumentAdapter
 from graphyra_core.chunking import ChunkPolicy, ProvenanceChunk, StructuralChunker
@@ -10,6 +10,40 @@ from graphyra_core.corpus import (
 )
 from graphyra_core.corpus_builder import BuildReport, CorpusStore, build_independent_corpus
 from graphyra_core.document import Block, BlockKind, Document, Section
+from graphyra_core.extraction import (
+    ExtractionError,
+    ExtractionProvider,
+    ExtractionRequest,
+    ExtractionResult,
+)
+from graphyra_core.knowledge import (
+    AliasMatcher,
+    Assertion,
+    AssertionOrigin,
+    AssertionPolarity,
+    AssertionStatus,
+    CandidateGenerator,
+    Directionality,
+    Entity,
+    EntityDisambiguator,
+    EntityMention,
+    EntityResolver,
+    EntityType,
+    EvidenceSpan,
+    InMemoryKnowledgeStore,
+    KnowledgeStore,
+    KnowledgeValidationError,
+    OffsetUnit,
+    Relationship,
+    ResolutionDecision,
+    ResolutionOutcome,
+    validate_assertion,
+    validate_entity,
+    validate_evidence_span,
+    validate_knowledge_collection,
+    validate_relationship,
+    validate_resolution_decision,
+)
 from graphyra_core.lexical_index import (
     VERIFIED_CORPUS_ALIASES,
     AliasEntry,
@@ -69,4 +103,34 @@ __all__ = [
     "BuildReport",
     "CorpusStore",
     "build_independent_corpus",
+    "EntityType",
+    "Entity",
+    "Directionality",
+    "Relationship",
+    "AssertionPolarity",
+    "AssertionStatus",
+    "AssertionOrigin",
+    "OffsetUnit",
+    "EvidenceSpan",
+    "Assertion",
+    "ResolutionOutcome",
+    "EntityMention",
+    "ResolutionDecision",
+    "AliasMatcher",
+    "CandidateGenerator",
+    "EntityDisambiguator",
+    "EntityResolver",
+    "KnowledgeValidationError",
+    "validate_entity",
+    "validate_evidence_span",
+    "validate_relationship",
+    "validate_assertion",
+    "validate_resolution_decision",
+    "validate_knowledge_collection",
+    "KnowledgeStore",
+    "InMemoryKnowledgeStore",
+    "ExtractionError",
+    "ExtractionProvider",
+    "ExtractionRequest",
+    "ExtractionResult",
 ]
