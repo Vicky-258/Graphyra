@@ -2,10 +2,10 @@
 
 Minimal, standard-library-only foundation for Graphyra's architectural reset.
 
-## Scope (Phase 1)
-- **Read-only SQLite corpus access** (`graphyra_core.corpus.ReadOnlyCorpus` using `file:...?mode=ro` URI mode).
-- **Contextualized FTS5 BM25 indexing & retrieval** (`graphyra_core.lexical_index.ContextualizedFTS5Index`) using `[Page: {artifact_title} | Section: {section}]\n{content}` (reproducing verified behavior from legacy `graphyra/semantic/contextualize.py` and `graphyra/retrieval/ranking/fts5.py`).
-- **Deterministic, traceable alias expansion** (`VERIFIED_CORPUS_ALIASES`, grounded in `CHK_001`, `CHK_003`, `CHK_5096`, `CHK_12670` from D1.6.3).
+## Scope (Phases 1–3B)
+- **Read-only SQLite corpus access & contextualized FTS5 BM25** (`ReadOnlyCorpus`, `ContextualizedFTS5Index`, `VERIFIED_CORPUS_ALIASES`).
+- **Canonical Document, Narrative Filter & Structural Chunker** (`Document`, `NarrativeFilter`, `StructuralChunker`, `CorpusStore`).
+- **Knowledge Representation & Deterministic Extraction Baseline** (`Entity`, `Relationship`, `Assertion`, `EvidenceSpan`, `InMemoryKnowledgeStore`, `DeterministicExtractionProvider`).
 
 ## Reused Behavior & Sources
 | Behavior | New Location | Verified Legacy Source |

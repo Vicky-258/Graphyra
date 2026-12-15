@@ -11,6 +11,8 @@ from graphyra_core.corpus import (
 from graphyra_core.corpus_builder import BuildReport, CorpusStore, build_independent_corpus
 from graphyra_core.document import Block, BlockKind, Document, Section
 from graphyra_core.extraction import (
+    BatchExtractionOutcome,
+    DeterministicExtractionProvider,
     ExtractionError,
     ExtractionProvider,
     ExtractionRequest,
@@ -129,6 +131,8 @@ __all__ = [
     "validate_knowledge_collection",
     "KnowledgeStore",
     "InMemoryKnowledgeStore",
+    "BatchExtractionOutcome",
+    "DeterministicExtractionProvider",
     "ExtractionError",
     "ExtractionProvider",
     "ExtractionRequest",

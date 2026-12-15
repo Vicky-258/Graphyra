@@ -1,4 +1,4 @@
-"""Extraction provider interfaces for Graphyra-Core."""
+"""Extraction provider interfaces and implementations for Graphyra-Core."""
 
 from graphyra_core.extraction.base import (
     ExtractionError,
@@ -6,10 +6,16 @@ from graphyra_core.extraction.base import (
     ExtractionRequest,
     ExtractionResult,
 )
+from graphyra_core.extraction.deterministic import (
+    BatchExtractionOutcome,
+    DeterministicExtractionProvider,
+)
 
 __all__ = [
     "ExtractionError",
     "ExtractionProvider",
     "ExtractionRequest",
     "ExtractionResult",
+    "BatchExtractionOutcome",
+    "DeterministicExtractionProvider",
 ]
