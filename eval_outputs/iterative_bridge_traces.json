@@ -1,0 +1,1379 @@
+[
+  {
+    "id": "C01",
+    "is_control": false,
+    "question": "Which Fatui Harbinger was trained in the Abyss by a disciple of Surtalogi?",
+    "gold": [
+      "CHK_2762",
+      "CHK_8733"
+    ],
+    "b1a_ranks": {
+      "CHK_2762": 2,
+      "CHK_8733": null
+    },
+    "iterative_ranks": {
+      "CHK_2762": 2,
+      "CHK_8733": null
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2367.6,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2338.03,
+        "bridge_entities": [
+          "Skirk",
+          "Tartaglia"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that Surtalogi's disciple is Skirk, and Skirk trained the Fatui Harbinger Tartaglia in the Abyss."
+      }
+    ]
+  },
+  {
+    "id": "C03",
+    "is_control": false,
+    "question": "Which Knights of Favonius Captain was created as a synthetic human by one of the Five Sinners of Khaenri'ah?",
+    "gold": [
+      "CHK_11450",
+      "CHK_3842"
+    ],
+    "b1a_ranks": {
+      "CHK_11450": 44,
+      "CHK_3842": 5
+    },
+    "iterative_ranks": {
+      "CHK_11450": 44,
+      "CHK_3842": 5
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 1498.87,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1448.83,
+        "bridge_entities": [
+          "Albedo",
+          "Rhinedottir"
+        ],
+        "reasoning": "The retrieved chunks establish that Albedo is a synthetic human created by Rhinedottir (one of the Five Sinners) and serves as the Captain of the Investigation Team of the Knights of Favonius, directly answering the question."
+      }
+    ]
+  },
+  {
+    "id": "C04",
+    "is_control": false,
+    "question": "Which former Dendro Archon's cleansing from Irminsul eradicated the chronic illness that afflicted Avidya Forest Ranger Collei?",
+    "gold": [
+      "CHK_24020",
+      "CHK_4145",
+      "CHK_5981"
+    ],
+    "b1a_ranks": {
+      "CHK_24020": 45,
+      "CHK_4145": 1,
+      "CHK_5981": 2
+    },
+    "iterative_ranks": {
+      "CHK_24020": 45,
+      "CHK_4145": 1,
+      "CHK_5981": 2
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2688.76,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2621.94,
+        "bridge_entities": [
+          "Greater Lord Rukkhadevata",
+          "Eleazar"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that Eleazar was eradicated upon the cleansing of Greater Lord Rukkhadevata's tainted consciousness from Irminsul, completely answering the question."
+      }
+    ]
+  },
+  {
+    "id": "C07",
+    "is_control": false,
+    "question": "What chess-piece-shaped item embodying the Heavenly Principles' control was used by Sumeru's original Dendro Archon to develop the Akasha System?",
+    "gold": [
+      "CHK_12611",
+      "CHK_24020",
+      "CHK_4797"
+    ],
+    "b1a_ranks": {
+      "CHK_12611": 6,
+      "CHK_24020": 16,
+      "CHK_4797": 1
+    },
+    "iterative_ranks": {
+      "CHK_12611": 6,
+      "CHK_24020": 16,
+      "CHK_4797": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2574.91,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2492.89,
+        "bridge_entities": [
+          "Gnosis",
+          "Greater Lord Rukkhadevata"
+        ],
+        "reasoning": "The retrieved chunks explicitly identify the chess-piece-shaped item embodying the Heavenly Principles' control as a Gnosis and state that Sumeru's original Dendro Archon, Greater Lord Rukkhadevata, used her Gnosis to develop the Akasha System."
+      }
+    ]
+  },
+  {
+    "id": "C08",
+    "is_control": false,
+    "question": "Which of the Five Sinners of Khaenri'ah created the Knights of Favonius Captain who granted Simulanka's Durin a synthetic human body?",
+    "gold": [
+      "CHK_11450",
+      "CHK_2081",
+      "CHK_3842"
+    ],
+    "b1a_ranks": {
+      "CHK_11450": 17,
+      "CHK_2081": 2,
+      "CHK_3842": 8
+    },
+    "iterative_ranks": {
+      "CHK_11450": 17,
+      "CHK_2081": 2,
+      "CHK_3842": 8
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2063.5,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1998.74,
+        "bridge_entities": [
+          "Albedo",
+          "Rhinedottir"
+        ],
+        "reasoning": "The evidence reveals that Albedo (Captain of the Investigation Team of the Knights of Favonius) granted Simulanka's Durin a synthetic human body, and Albedo was created by Rhinedottir (Gold), who is one of the Five Sinners of Khaenri'ah."
+      }
+    ]
+  },
+  {
+    "id": "C09",
+    "is_control": false,
+    "question": "Who is Beelzebul, and what was her relationship to Baal?",
+    "gold": [
+      "CHK_001",
+      "CHK_003"
+    ],
+    "b1a_ranks": {
+      "CHK_001": 15,
+      "CHK_003": 6
+    },
+    "iterative_ranks": {
+      "CHK_001": 15,
+      "CHK_003": 6
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2053.87,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1994.1,
+        "bridge_entities": [
+          "Ei",
+          "Makoto",
+          "Raiden Shogun"
+        ],
+        "reasoning": "The retrieved chunks state that Beelzebul is Ei and Baal is Makoto, and that they were twin gods and body doubles (kagemusha) during the Archon War."
+      }
+    ]
+  },
+  {
+    "id": "C12",
+    "is_control": false,
+    "question": "Which Wangsheng Funeral Parlor consultant dispatched the adeptus Alatus to subdue demonic spirits in Liyue?",
+    "gold": [
+      "CHK_1504",
+      "CHK_5096"
+    ],
+    "b1a_ranks": {
+      "CHK_1504": 1,
+      "CHK_5096": 3
+    },
+    "iterative_ranks": {
+      "CHK_1504": 1,
+      "CHK_5096": 3
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2502.94,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2465.5,
+        "bridge_entities": [
+          "Morax",
+          "Zhongli",
+          "Alatus"
+        ],
+        "reasoning": "The evidence chunks clearly identify Zhongli as the Wangsheng Funeral Parlor consultant and Morax (Zhongli's true identity) as the one who dispatched Alatus."
+      }
+    ]
+  },
+  {
+    "id": "C15",
+    "is_control": false,
+    "question": "With whom did the Second Fatui Harbinger Dottore cooperate before she was killed by the current 'Father' who saved Lyney?",
+    "gold": [
+      "CHK_2830",
+      "CHK_6006",
+      "CHK_9782"
+    ],
+    "b1a_ranks": {
+      "CHK_2830": 3,
+      "CHK_6006": 4,
+      "CHK_9782": 5
+    },
+    "iterative_ranks": {
+      "CHK_2830": 3,
+      "CHK_6006": 4,
+      "CHK_9782": 5
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2328.17,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2294.91,
+        "bridge_entities": [
+          "Crucabena",
+          "Arlecchino",
+          "House of the Hearth"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that Dottore cooperated with Crucabena before her death at the hands of Arlecchino (the current 'Father' who saved Lyney)."
+      }
+    ]
+  },
+  {
+    "id": "C16",
+    "is_control": false,
+    "question": "How does the Simulanka dragon Durin differ from the original abyssal dragon Durin fought by Dvalin?",
+    "gold": [
+      "CHK_2081",
+      "CHK_4776"
+    ],
+    "b1a_ranks": {
+      "CHK_2081": 2,
+      "CHK_4776": 3
+    },
+    "iterative_ranks": {
+      "CHK_2081": 2,
+      "CHK_4776": 3
+    },
+    "total_hops": 3,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 5325.83,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [
+          "Simulanka dragon Durin Andersdotter storybook",
+          "Simulanka Durin Albedo synthetic human body"
+        ],
+        "new_chunk_count": 19,
+        "stop_reason": "continue",
+        "error": null,
+        "planner_latency_ms": 3098.17,
+        "bridge_entities": [
+          "Andersdotter",
+          "Simulanka",
+          "Albedo"
+        ],
+        "reasoning": "The retrieved chunks mention that the Simulanka dragon Durin was created by the witch Andersdotter in a storybook and given a synthetic human body by Albedo, but more details are needed on how this version specifically differs in nature, personality, or fate from the original abyssal dragon."
+      },
+      {
+        "hop": 3,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2155.93,
+        "bridge_entities": [
+          "Mini Durin",
+          "Andersdotter",
+          "Simulanka"
+        ],
+        "reasoning": "The retrieved chunks explain that Andersdotter created Mini Durin in Simulanka based on the real-life Durin, giving Mini Durin a much happier ending where he became small to avoid being threatening, allowing him to defy his original counterpart's fate."
+      }
+    ]
+  },
+  {
+    "id": "C17",
+    "is_control": false,
+    "question": "Which two Fatui Harbinger leaders originally hailed from the fallen subterranean kingdom of Khaenri'ah?",
+    "gold": [
+      "CHK_10197",
+      "CHK_4818",
+      "CHK_8010"
+    ],
+    "b1a_ranks": {
+      "CHK_10197": 5,
+      "CHK_4818": 1,
+      "CHK_8010": 9
+    },
+    "iterative_ranks": {
+      "CHK_10197": 5,
+      "CHK_4818": 1,
+      "CHK_8010": 9
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 4750.04,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 4720.93,
+        "bridge_entities": [
+          "Pierro",
+          "Capitano",
+          "Thrain"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that Pierro and Capitano (whose personal name is Thrain) were both born in and originally hailed from Khaenri'ah."
+      }
+    ]
+  },
+  {
+    "id": "C20",
+    "is_control": false,
+    "question": "Whose body and spirit were separated from Focalors' divinity and later lived as a Fontaine actress and artistic consultant?",
+    "gold": [
+      "CHK_3151",
+      "CHK_7230"
+    ],
+    "b1a_ranks": {
+      "CHK_3151": 1,
+      "CHK_7230": 2
+    },
+    "iterative_ranks": {
+      "CHK_3151": 1,
+      "CHK_7230": 2
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2605.98,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2568.71,
+        "bridge_entities": [
+          "Furina"
+        ],
+        "reasoning": "The retrieved chunks directly identify Furina as the body and spirit separated from Focalors' divinity who later lived as an actress and artistic consultant in Fontaine."
+      }
+    ]
+  },
+  {
+    "id": "C21",
+    "is_control": false,
+    "question": "Which Wangsheng Funeral Parlor consultant handed over his Gnosis to the Tsaritsa, halting Mora minting at the Golden House?",
+    "gold": [
+      "CHK_12075",
+      "CHK_5096"
+    ],
+    "b1a_ranks": {
+      "CHK_12075": 1,
+      "CHK_5096": 4
+    },
+    "iterative_ranks": {
+      "CHK_12075": 1,
+      "CHK_5096": 4
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2124.18,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2065.4,
+        "bridge_entities": [
+          "Zhongli"
+        ],
+        "reasoning": "The retrieved chunks establish that Zhongli is the consultant of Wangsheng Funeral Parlor and is revealed to be the Geo Archon who handed over his Gnosis."
+      }
+    ]
+  },
+  {
+    "id": "C22",
+    "is_control": false,
+    "question": "Which survivor of the Angels created the divine energy that Simurgh combined with the Amrita to create the Pari?",
+    "gold": [
+      "CHK_12670",
+      "CHK_942"
+    ],
+    "b1a_ranks": {
+      "CHK_12670": null,
+      "CHK_942": 1
+    },
+    "iterative_ranks": {
+      "CHK_12670": 39,
+      "CHK_942": 1
+    },
+    "total_hops": 3,
+    "stop_reason": "max_hops",
+    "elapsed_ms": 5594.85,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [
+          "survivor of the Angels created the divine energy",
+          "Angels divine energy Egeria"
+        ],
+        "new_chunk_count": 15,
+        "stop_reason": "continue",
+        "error": null,
+        "planner_latency_ms": 2825.32,
+        "bridge_entities": [
+          "Angels",
+          "Egeria"
+        ],
+        "reasoning": "The retrieved chunks establish that the Amrita comes from the original Hydro Archon Egeria, but do not yet identify which survivor of the Angels created the divine energy (or what that energy is, though Egeria is noted as the original Hydro Archon). We need to search for the specific survivor of the Angels and their relation to the divine energy."
+      },
+      {
+        "hop": 3,
+        "issued_queries": [
+          "survivor of the Angels created divine energy Simurgh Pari",
+          "angel created divine energy Amrita Pari"
+        ],
+        "new_chunk_count": 0,
+        "stop_reason": "max_hops",
+        "error": null,
+        "planner_latency_ms": 2640.26,
+        "bridge_entities": [
+          "Zibai",
+          "Nabu Malikata",
+          "Lord of the Night",
+          "Egeria"
+        ],
+        "reasoning": "The retrieved chunks mention several survivor Angels like Zibai, Nabu Malikata, and the Lord of the Night, but do not yet specify which survivor created the divine energy combined with the Amrita to create the Pari."
+      }
+    ]
+  },
+  {
+    "id": "C23",
+    "is_control": false,
+    "question": "Who taught the Electro Archon the skill she used to place her consciousness inside the Shogun puppet?",
+    "gold": [
+      "CHK_001",
+      "CHK_17839"
+    ],
+    "b1a_ranks": {
+      "CHK_001": 3,
+      "CHK_17839": null
+    },
+    "iterative_ranks": {
+      "CHK_001": 3,
+      "CHK_17839": 33
+    },
+    "total_hops": 3,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 5401.09,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [
+          "who taught Ei consciousness transfer Shogun puppet",
+          "Ei learn skill place consciousness inside Shogun"
+        ],
+        "new_chunk_count": 9,
+        "stop_reason": "continue",
+        "error": null,
+        "planner_latency_ms": 3238.41,
+        "bridge_entities": [
+          "Ei",
+          "Shogun",
+          "Plane of Euthymia"
+        ],
+        "reasoning": "The retrieved chunks explain that Ei created the puppet and placed her consciousness inside the Plane of Euthymia, but they do not mention who taught her the specific skill or method to transfer her consciousness into the Shogun puppet."
+      },
+      {
+        "hop": 3,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2079.1,
+        "bridge_entities": [
+          "Yae Miko"
+        ],
+        "reasoning": "The retrieved chunk CHK_17839 explicitly states that Yae Miko passed the consciousness transfer skill on to Ei."
+      }
+    ]
+  },
+  {
+    "id": "C24",
+    "is_control": false,
+    "question": "Which founder of the Fontaine Research Institute refused to join the Narzissenkreuz Ordo even though his pocketwatch was used to create Narzissenkreuz?",
+    "gold": [
+      "CHK_14662",
+      "CHK_20363",
+      "CHK_24710"
+    ],
+    "b1a_ranks": {
+      "CHK_14662": 12,
+      "CHK_20363": 7,
+      "CHK_24710": 14
+    },
+    "iterative_ranks": {
+      "CHK_14662": 12,
+      "CHK_20363": 7,
+      "CHK_24710": 14
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 1649.14,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1604.71,
+        "bridge_entities": [
+          "Alain Guillotin"
+        ],
+        "reasoning": "The retrieved evidence explicitly confirms that Alain Guillotin was a founder/former member associated with the Fontaine Research Institute (or Narzissenkreuz Institute) who refused to join the Narzissenkreuz Ordo, and whose pocketwatch was used in the creation of Narzissenkreuz."
+      }
+    ]
+  },
+  {
+    "id": "C25",
+    "is_control": false,
+    "question": "Who was the son of the Regent of Natlantea whose older brother Xiuhcoatl was defeated by the first Pyro Archon Xbalanque?",
+    "gold": [
+      "CHK_5860",
+      "CHK_7316",
+      "CHK_8957"
+    ],
+    "b1a_ranks": {
+      "CHK_5860": 30,
+      "CHK_7316": 1,
+      "CHK_8957": 8
+    },
+    "iterative_ranks": {
+      "CHK_5860": 30,
+      "CHK_7316": 1,
+      "CHK_8957": 8
+    },
+    "total_hops": 3,
+    "stop_reason": "max_hops",
+    "elapsed_ms": 5101.15,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [
+          "Kukulkan son",
+          "Waxaklahun Ubah Kan children family"
+        ],
+        "new_chunk_count": 21,
+        "stop_reason": "continue",
+        "error": null,
+        "planner_latency_ms": 2213.09,
+        "bridge_entities": [
+          "Kukulkan",
+          "Waxaklahun Ubah Kan"
+        ],
+        "reasoning": "The retrieved chunks identify Kukulkan as the younger brother of Xiuhcoatl and the Regent of Natlantea, but do not mention his children or son."
+      },
+      {
+        "hop": 3,
+        "issued_queries": [
+          "Regent of Natlantea Xiuhcoatl Xbalanque",
+          "Regent of Natlantea son Xiuhcoatl"
+        ],
+        "new_chunk_count": 1,
+        "stop_reason": "max_hops",
+        "error": null,
+        "planner_latency_ms": 2819.32,
+        "bridge_entities": [
+          "Kukulkan",
+          "Waxaklahun Ubah Kan",
+          "Och-Kan"
+        ],
+        "reasoning": "The chunks establish that Waxaklahun Ubah Kan (also known as Kukulkan) is the father of Och-Kan, but we still need to find the specific connection to the Regent of Natlantea and Xiuhcoatl's brother."
+      }
+    ]
+  },
+  {
+    "id": "C29",
+    "is_control": false,
+    "question": "Whose 'pet' in the Primordial Sea prompted Rene de Petrichor and Jakob Ingold to establish the Narzissenkreuz Ordo?",
+    "gold": [
+      "CHK_20362",
+      "CHK_9864"
+    ],
+    "b1a_ranks": {
+      "CHK_20362": 3,
+      "CHK_9864": null
+    },
+    "iterative_ranks": {
+      "CHK_20362": 3,
+      "CHK_9864": null
+    },
+    "total_hops": 3,
+    "stop_reason": "max_hops",
+    "elapsed_ms": 4800.95,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [
+          "All-Devouring Narwhal Primordial Sea pet Narzissenkreuz Ordo",
+          "Elynas pet Primordial Sea Narzissenkreuz Ordo"
+        ],
+        "new_chunk_count": 13,
+        "stop_reason": "continue",
+        "error": null,
+        "planner_latency_ms": 3075.15,
+        "bridge_entities": [
+          "All-Devouring Narwhal",
+          "Elynas"
+        ],
+        "reasoning": "The retrieved chunks mention the All-Devouring Narwhal and Elynas in relation to the Primordial Sea and the destruction of the world, but do not specify whose 'pet' prompted the founding of the Ordo."
+      },
+      {
+        "hop": 3,
+        "issued_queries": [
+          "Rene de Petrichor Jakob Ingold Narzissenkreuz Ordo Elynas",
+          "Narzissenkreuz Ordo establishment Elynas Primordial Sea"
+        ],
+        "new_chunk_count": 0,
+        "stop_reason": "max_hops",
+        "error": null,
+        "planner_latency_ms": 1645.83,
+        "bridge_entities": [
+          "Surtalogi",
+          "All-Devouring Narwhal",
+          "Elynas"
+        ],
+        "reasoning": "The retrieved chunks mention the All-Devouring Narwhal as Surtalogi's pet and Elynas as a creature related to the cataclysm and Narzissenkreuz Ordo, but more details are needed to link whose specific pet's actions in the Primordial Sea prompted the establishment of the Narzissenkreuz Ordo by Rene and Jakob."
+      }
+    ]
+  },
+  {
+    "id": "C30",
+    "is_control": false,
+    "question": "What is the composition of the governing body that is gradually reopening The Chasm?",
+    "gold": [
+      "CHK_11482",
+      "CHK_21848"
+    ],
+    "b1a_ranks": {
+      "CHK_11482": 33,
+      "CHK_21848": 1
+    },
+    "iterative_ranks": {
+      "CHK_11482": 38,
+      "CHK_21848": 1
+    },
+    "total_hops": 3,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 10385.44,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [
+          "Liyue Qixing members composition"
+        ],
+        "new_chunk_count": 14,
+        "stop_reason": "continue",
+        "error": null,
+        "planner_latency_ms": 5120.02,
+        "bridge_entities": [
+          "Liyue Qixing"
+        ],
+        "reasoning": "The retrieved chunks identify the governing body reopening The Chasm as the Liyue Qixing, but a follow-up query is needed to find its specific composition."
+      },
+      {
+        "hop": 3,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 5207.69,
+        "bridge_entities": [
+          "Liyue Qixing"
+        ],
+        "reasoning": "The retrieved chunks state that the governing body reopening The Chasm / governing Liyue is the Liyue Qixing, which is composed of seven merchants and business leaders (the seven leaders of the seven enterprises of Liyue)."
+      }
+    ]
+  },
+  {
+    "id": "C37",
+    "is_control": false,
+    "question": "Where did the ancestors of the Knights of Favonius's Acting Grand Master Jean build a fortress after the fall of the Great Arcadia?",
+    "gold": [
+      "CHK_1176",
+      "CHK_14613"
+    ],
+    "b1a_ranks": {
+      "CHK_1176": 2,
+      "CHK_14613": 1
+    },
+    "iterative_ranks": {
+      "CHK_1176": 2,
+      "CHK_14613": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 20707.36,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 20609.92,
+        "bridge_entities": [
+          "Gunnhildr Clan"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that the ancestors of the Gunnhildr Clan (the ancestors of Jean) built their fortress in Windrest Peak after the fall of the Great Arcadia."
+      }
+    ]
+  },
+  {
+    "id": "C38",
+    "is_control": false,
+    "question": "Which Champion Duelist once served as bodyguard to the human body and spirit left behind by Focalors?",
+    "gold": [
+      "CHK_7151",
+      "CHK_7230"
+    ],
+    "b1a_ranks": {
+      "CHK_7151": 2,
+      "CHK_7230": 1
+    },
+    "iterative_ranks": {
+      "CHK_7151": 2,
+      "CHK_7230": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 1898.48,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1860.45,
+        "bridge_entities": [
+          "Furina",
+          "Clorinde"
+        ],
+        "reasoning": "The retrieved chunks confirm that Focalors left behind her body and spirit as Furina, and that Clorinde is the strongest Champion Duelist who once served as Furina's bodyguard, fully answering the question."
+      }
+    ]
+  },
+  {
+    "id": "C39",
+    "is_control": false,
+    "question": "Which two prominent Mondstadt clans have descendants serving in the Knights of Favonius as Acting Grand Master and Reconnaissance Company captain?",
+    "gold": [
+      "CHK_1138",
+      "CHK_1176",
+      "CHK_14612"
+    ],
+    "b1a_ranks": {
+      "CHK_1138": 1,
+      "CHK_1176": 2,
+      "CHK_14612": 48
+    },
+    "iterative_ranks": {
+      "CHK_1138": 1,
+      "CHK_1176": 2,
+      "CHK_14612": 48
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2812.31,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2739.66,
+        "bridge_entities": [
+          "Lawrence Clan",
+          "Gunnhildr Clan",
+          "Eula Lawrence",
+          "Jean Gunnhildr"
+        ],
+        "reasoning": "The retrieved chunks directly identify the two clans (Lawrence Clan and Gunnhildr Clan) and their respective descendants serving as Reconnaissance Company captain (Eula) and Acting Grand Master (Jean) in the Knights of Favonius."
+      }
+    ]
+  },
+  {
+    "id": "C40",
+    "is_control": false,
+    "question": "Which temporary crewmember of The Crux belongs to a clan distantly related to the clan of Il Dottore's murder victim Niwa Hisahide?",
+    "gold": [
+      "CHK_13453",
+      "CHK_13454",
+      "CHK_17565"
+    ],
+    "b1a_ranks": {
+      "CHK_13453": 2,
+      "CHK_13454": 1,
+      "CHK_17565": 4
+    },
+    "iterative_ranks": {
+      "CHK_13453": 2,
+      "CHK_13454": 1,
+      "CHK_17565": 4
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 4668.37,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 4608.71,
+        "bridge_entities": [
+          "Niwa Clan",
+          "Kaedehara Clan",
+          "Kaedehara Kazuha"
+        ],
+        "reasoning": "The retrieved chunks establish that Niwa Hisahide belongs to the Niwa Clan, which is distantly related to the Kaedehara Clan, and Kaedehara Kazuha is a temporary crewmember of The Crux belonging to the Kaedehara Clan, thus fully answering the question."
+      }
+    ]
+  },
+  {
+    "id": "C43",
+    "is_control": false,
+    "question": "How does the entity Narzissenkreuz ('the Master') differ from the Narzissenkreuz Ordo and the Narzissenkreuz Institute?",
+    "gold": [
+      "CHK_14661",
+      "CHK_2814"
+    ],
+    "b1a_ranks": {
+      "CHK_14661": 14,
+      "CHK_2814": 8
+    },
+    "iterative_ranks": {
+      "CHK_14661": 14,
+      "CHK_2814": 8
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2424.65,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2382.5,
+        "bridge_entities": [
+          "Narzissenkreuz",
+          "Narzissenkreuz Ordo",
+          "Narzissenkreuz Institute",
+          "Rene de Petrichor"
+        ],
+        "reasoning": "The retrieved chunks provide sufficient details about the entity Narzissenkreuz (born from Rene's consciousness during a ritual), the Narzissenkreuz Institute (the disbanded orphanage/organization), and the Narzissenkreuz Ordo (the secret society established by Rene and Jakob)."
+      }
+    ]
+  },
+  {
+    "id": "C46",
+    "is_control": false,
+    "question": "Which Sinner of Khaenri'ah consumed the heart of the creator of Egeria, the former Hydro Archon whose Oceanid familiar became Focalors?",
+    "gold": [
+      "CHK_11450",
+      "CHK_3676",
+      "CHK_7230"
+    ],
+    "b1a_ranks": {
+      "CHK_11450": 7,
+      "CHK_3676": 25,
+      "CHK_7230": 1
+    },
+    "iterative_ranks": {
+      "CHK_11450": 7,
+      "CHK_3676": 25,
+      "CHK_7230": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2855.01,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2811.21,
+        "bridge_entities": [
+          "Naberius",
+          "Rhinedottir"
+        ],
+        "reasoning": "The retrieved evidence states that Egeria was created by Naberius, and that Rhinedottir (one of the Five Sinners of Khaenri'ah) consumed the heart of Naberius, fully answering the question."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_01",
+    "is_control": true,
+    "question": "Who is Venti, the Anemo Archon of Mondstadt?",
+    "gold": [
+      "CHK_1588"
+    ],
+    "b1a_ranks": {
+      "CHK_1588": 2
+    },
+    "iterative_ranks": {
+      "CHK_1588": 2
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2464.36,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2418.44,
+        "bridge_entities": [
+          "Barbatos",
+          "Decarabian",
+          "Old Mondstadt"
+        ],
+        "reasoning": "The retrieved chunks provide complete information about Venti's identity as Barbatos, the Anemo Archon of Mondstadt, his origins as an elemental spirit, and his role during the rebellion against Decarabian."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_02",
+    "is_control": true,
+    "question": "Who is Ei, the Electro Archon of Inazuma?",
+    "gold": [
+      "CHK_001"
+    ],
+    "b1a_ranks": {
+      "CHK_001": 4
+    },
+    "iterative_ranks": {
+      "CHK_001": 4
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2387.52,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2320.65,
+        "bridge_entities": [
+          "Makoto",
+          "Beelzebul",
+          "Baal",
+          "Raiden Shogun",
+          "Plane of Euthymia"
+        ],
+        "reasoning": "The retrieved chunks provide comprehensive details about Ei, including her divine name Beelzebul, her relationship with her twin sister Makoto, her role as the Electro Archon of Inazuma, and her status as the Raiden Shogun."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_03",
+    "is_control": true,
+    "question": "Who is the Traveler searching for their lost sibling?",
+    "gold": [
+      "CHK_6362"
+    ],
+    "b1a_ranks": {
+      "CHK_6362": 5
+    },
+    "iterative_ranks": {
+      "CHK_6362": 5
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 3311.41,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 3278.36,
+        "bridge_entities": [
+          "Aether",
+          "Lumine",
+          "Traveler's Sibling"
+        ],
+        "reasoning": "The retrieved chunks explicitly identify the Traveler's lost sibling as Aether (if the male is chosen) or Lumine (if the female is chosen), providing a direct and complete answer to the question."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_04",
+    "is_control": true,
+    "question": "What is the nation of Liyue known for?",
+    "gold": [
+      "CHK_1628"
+    ],
+    "b1a_ranks": {
+      "CHK_1628": 8
+    },
+    "iterative_ranks": {
+      "CHK_1628": 8
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 1346.94,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1320.94,
+        "bridge_entities": [
+          "Rex Lapis",
+          "Geo",
+          "Contracts",
+          "Liyue Qixing"
+        ],
+        "reasoning": "The retrieved chunks provide comprehensive details about Liyue, including its element (Geo), Archon (Rex Lapis), ideal (Contracts), and governing body (Liyue Qixing)."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_05",
+    "is_control": true,
+    "question": "What is the primary purpose of the Akasha System?",
+    "gold": [
+      "CHK_12612"
+    ],
+    "b1a_ranks": {
+      "CHK_12612": 1
+    },
+    "iterative_ranks": {
+      "CHK_12612": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2706.66,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2684.13,
+        "bridge_entities": [
+          "Akasha System"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that the primary purpose of the Akasha System is to compile and distribute information."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_06",
+    "is_control": true,
+    "question": "Who is the current Acting Grand Master of the Knights of Favonius?",
+    "gold": [
+      "CHK_1176"
+    ],
+    "b1a_ranks": {
+      "CHK_1176": 5
+    },
+    "iterative_ranks": {
+      "CHK_1176": 5
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2044.03,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1992.36,
+        "bridge_entities": [
+          "Jean",
+          "Jean Gunnhildr"
+        ],
+        "reasoning": "The retrieved evidence chunks explicitly state that Jean Gunnhildr is the Acting Grand Master of the Knights of Favonius."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_07",
+    "is_control": true,
+    "question": "Who is the Fourth of the Eleven Fatui Harbingers and current head of the House of the Hearth?",
+    "gold": [
+      "CHK_9782"
+    ],
+    "b1a_ranks": {
+      "CHK_9782": 1
+    },
+    "iterative_ranks": {
+      "CHK_9782": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 3218.28,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 3189.82,
+        "bridge_entities": [
+          "Arlecchino",
+          "The Knave",
+          "Peruere"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that Arlecchino (also known as \"The Knave\" or Peruere) is the Fourth of the Eleven Fatui Harbingers and the current head of the House of the Hearth."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_08",
+    "is_control": true,
+    "question": "What is Eleazar, and how was it eradicated?",
+    "gold": [
+      "CHK_5981"
+    ],
+    "b1a_ranks": {
+      "CHK_5981": 1
+    },
+    "iterative_ranks": {
+      "CHK_5981": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 1752.93,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 1735.02,
+        "bridge_entities": [
+          "Greater Lord Rukkhadevata",
+          "Irminsul",
+          "The Withering"
+        ],
+        "reasoning": "The retrieved chunks fully explain that Eleazar is a chronic illness in Sumeru caused by The Withering, and it was eradicated when Greater Lord Rukkhadevata's tainted consciousness was cleansed from Irminsul."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_09",
+    "is_control": true,
+    "question": "Who founded the Abyss Order after encountering the sinner Vedrfolnir?",
+    "gold": [
+      "CHK_11287"
+    ],
+    "b1a_ranks": {
+      "CHK_11287": 1
+    },
+    "iterative_ranks": {
+      "CHK_11287": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2983.86,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2952.64,
+        "bridge_entities": [
+          "Chlothar Alberich"
+        ],
+        "reasoning": "The retrieved evidence clearly states that Chlothar Alberich (also known as Eide) founded the Abyss Order after encountering the sinner Vedrfolnir."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_10",
+    "is_control": true,
+    "question": "What is the Liyue Qixing, and what is its governance role?",
+    "gold": [
+      "CHK_11482"
+    ],
+    "b1a_ranks": {
+      "CHK_11482": 1
+    },
+    "iterative_ranks": {
+      "CHK_11482": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 5280.35,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 5255.74,
+        "bridge_entities": [
+          "Liyue Qixing",
+          "Morax",
+          "Tianquan",
+          "Yuheng",
+          "Tianshu"
+        ],
+        "reasoning": "The retrieved chunks provide a comprehensive overview of what the Liyue Qixing is (a committee of seven merchants and business leaders governing Liyue) and their specific governance roles (implementing policies of the Geo Archon, managing commerce, trade, laws, land, livelihood, and overseeing security like the Millelith)."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_11",
+    "is_control": true,
+    "question": "Who is the Iudex of Fontaine and leader of the Marechaussee Phantom?",
+    "gold": [
+      "CHK_10796"
+    ],
+    "b1a_ranks": {
+      "CHK_10796": 1
+    },
+    "iterative_ranks": {
+      "CHK_10796": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 2820.55,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 2788.11,
+        "bridge_entities": [
+          "Neuvillette"
+        ],
+        "reasoning": "The retrieved chunks explicitly state that Neuvillette is the Iudex of Fontaine and the leader of the Marechaussee Phantom, directly answering the question."
+      }
+    ]
+  },
+  {
+    "id": "CTRL_12",
+    "is_control": true,
+    "question": "What is the Night Kingdom in Natlan, and what function does it serve?",
+    "gold": [
+      "CHK_13230"
+    ],
+    "b1a_ranks": {
+      "CHK_13230": 1
+    },
+    "iterative_ranks": {
+      "CHK_13230": 1
+    },
+    "total_hops": 2,
+    "stop_reason": "sufficient",
+    "elapsed_ms": 20167.33,
+    "hop_traces": [
+      {
+        "hop": 2,
+        "issued_queries": [],
+        "new_chunk_count": 0,
+        "stop_reason": "sufficient",
+        "error": null,
+        "planner_latency_ms": 20068.22,
+        "bridge_entities": [
+          "Ronova",
+          "Lord of the Night",
+          "Xbalanque"
+        ],
+        "reasoning": "The retrieved chunks provide comprehensive details defining the Night Kingdom as a liminal space and proxy Ley Line network created by the Lord of the Night and Ronova to serve as Natlan's Ley Lines, a sanctuary for souls, and a realm tied to the Ode of Resurrection."
+      }
+    ]
+  }
+]

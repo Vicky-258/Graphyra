@@ -12,6 +12,17 @@ from graphyra_core.corpus import (
 )
 from graphyra_core.corpus_builder import BuildReport, CorpusStore, build_independent_corpus
 from graphyra_core.document import Block, BlockKind, Document, Section
+from graphyra_core.iterative_retriever import (
+    BridgePlan,
+    BridgePlanner,
+    GeminiBridgePlanner,
+    HopTrace,
+    IterativeBridgeRetriever,
+    IterativeHit,
+    IterativeRetrievalResult,
+    OpenAICompatibleBridgePlanner,
+    PlannerEvidenceChunk,
+)
 from graphyra_core.extraction import (
     BatchExtractionOutcome,
     DeterministicExtractionProvider,
@@ -92,6 +103,15 @@ __all__ = [
     "BlockKind",
     "Section",
     "Document",
+    "BridgePlan",
+    "BridgePlanner",
+    "GeminiBridgePlanner",
+    "OpenAICompatibleBridgePlanner",
+    "HopTrace",
+    "IterativeBridgeRetriever",
+    "IterativeHit",
+    "IterativeRetrievalResult",
+    "PlannerEvidenceChunk",
     "DocumentValidationError",
     "validate_document",
     "SCHEMA_VERSION",
