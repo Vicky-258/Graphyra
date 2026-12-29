@@ -25,12 +25,10 @@ from graphyra_core.iterative_retriever import (
 )
 from graphyra_core.lexical_index import ContextualizedFTS5Index
 
-DEFAULT_CORPUS_DB = REPO_ROOT.parent / "Graphyra-Wrappers" / "graphyra.db"
+DEFAULT_CORPUS_DB = REPO_ROOT.parent / "data" / "graphyra.db"
 DEFAULT_MANIFEST = (
     REPO_ROOT.parent
-    / "Graphyra-Evaluation"
-    / "evaluation"
-    / "retrieval"
+    / "data"
     / "benchmarks"
     / "inference_v1"
     / "benchmark_manifest.json"
