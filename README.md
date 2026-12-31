@@ -1,87 +1,87 @@
 # Graphyra
 
-A **zero-dependency, Python standard-library-only** retrieval engine built for **multi-hop questions across disconnected documents** without degrading single-hop precision.
+A Python retrieval engine designed for **multi-hop questions across disconnected documents**—the kind of questions where the answer requires connecting clues spread across multiple files, entries, or chapters.
 
-- **Zero external runtime dependencies** in the base install (Python `>=3.11` stdlib only)
-- **Opt-in dense-sparse hybrid extra** (`pip install 'graphyra-core[hybrid]'`, `numpy>=1.26` imported lazily only when using `DenseIndex`)
-- **Read-only SQLite corpus access** (`?mode=ro`) with header-weighted FTS5 BM25, OOV typo recovery, and tail-safe `xQuAD` diversification
-- **Convergent Iterative Bridge Retrieval + Balanced Top-50 Pool + Dual-Anchor Set Selection (`GBR/SetR`)**
-- **66 automated unit, invariant, and AST import-boundary tests**
+Instead of relying on a single search pass, Graphyra pairs **contextualized keyword search (BM25/FTS5)** with **iterative bridge queries** and **set-level evidence selection**. You get higher multi-hop recall while keeping strong single-hop results pinned at the top.
 
 ---
 
-## 1. The Problem
+## Why Graphyra?
 
-Standard single-shot RAG (dense similarity or flat BM25) works well when an answer lives inside a single passage that overlaps directly with the query. It breaks down on four common failure modes:
+Most RAG pipelines do one search and hand the top chunks to an LLM. That works great when a single paragraph answers the question, but it runs into a few predictable snags on real corpora:
 
-1. **Hidden bridge entities:** Multi-hop questions require chaining facts across separate documents where the intermediate entity is absent from the prompt (`Question → Doc A reveals Entity X → Doc B has the answer`).
-2. **Entity starvation & typos:** On multi-entity queries, flat `OR` BM25 lets one high-volume entity crowd out a rarer companion entity, while minor spelling errors drop rare proper nouns to zero hits.
-3. **Missing document context:** Splitting documents into chunks strips titles and section headers, making implicit references invisible to keyword search.
-4. **Noisy expansion & visibility gaps:** Mixing multi-hop discoveries into the top ranks can evict strong Hop-1 evidence, and even when gold chunks enter Top-50, UI/LLM answer budgets typically only show Top-8.
+- **Hidden bridge entities:** The question mentions *A* and *C*, while the link between them (*B*) only appears inside a document about *A*. A single search rarely finds *C* through *B*.
+- **Entity starvation & typos:** On multi-entity questions, one heavily documented entity can crowd out a rarer one—and a small typo can drop a proper noun to zero hits.
+- **Lost document context:** Chunking strips away page titles and section headers, making passages that refer to their subject implicitly ("he", "it", "the dynasty") hard to match.
+- **Noisy expansion:** Throwing follow-up search results straight back into the same ranking pool can push good initial hits down out of the top few slots an LLM or UI actually sees.
+
+Graphyra addresses each of these directly in one clean retrieval pipeline.
 
 ---
 
-## 2. Architecture & What's New in v0.2.0
+## How It Works
 
 ```text
 User Query
   │
   ▼
-[1] Clean Tokenization + OOV Typo Recovery (Damerau-Levenshtein via term_vocab)
+[1] Query Cleanup & Typo Recovery
+    Strip possessives/stopwords and fix out-of-vocabulary typos via Damerau-Levenshtein
   │
   ▼
-[2] Hop-1: Header-Weighted FTS5 BM25
-      + soft_source_cap (generic group key, pushes extras to tail — never deletes)
-      + Tail-Safe Top-20 xQuAD Aspect Diversification (prevents entity starvation)
-      + Optional DenseIndex float16 Hybrid RRF (graphyra-core[hybrid])
+[2] Hop-1: Header-Weighted FTS5 Search (+ optional Hybrid Dense RRF)
+    Cap repeated passages per document (soft_source_cap) and balance
+    multi-entity coverage in the top 20 (xQuAD)
   │
   ▼
-[3] Convergent Iterative Bridging (Hop-2 / Hop-3)
-      - Tiered query-centered context (ranks 1–6 full 1,500 chars; 7–12 ±350/800 chars)
-      - 3-Tier Conjunctive Bridge Cascade (Phrase/AND → All-AND → OR)
-      - Max-Pooled Weighted RRF (hop weights: {1: 1.00, 2: 0.95, 3: 0.92})
+[3] Iterative Bridging (Hop-2 / Hop-3)
+    Read tiered excerpts → spot missing bridge entities → run 3-tier
+    conjunctive follow-up queries (Phrase/AND → All-AND → OR)
+    → merge with max-pooled weighted RRF
   │
   ▼
-[4] Balanced Top-50 Selector Pool (assemble_selector_pool)
-      - Reserves Hop-1 #1..#30 + top novel Hop-2/3 discoveries (prevents noisy hop eviction)
+[4] Balanced Candidate Pool (Top-50)
+    Reserve Hop-1 ranks #1..#30 so noisy follow-up queries cannot evict strong matches
   │
   ▼
-[5] Dual-Anchor Set Selection (GBR/SetR Top-50 → Top-8)
-      - Dual-anchor 340-char evidence snippets centered on query + discovered bridge facts
-      - Deterministic apply_set_selection() with fail-open fallback
+[5] Dual-Anchor Set Selection (Top-50 → Top-8)
+    Score compact snippets centered on both the query and discovered bridge facts
   │
   ▼
-Ranked Top-K Evidence + Auditable Per-Hop Trace
+Ranked Evidence + Per-Hop Retrieval Trace
 ```
 
-### Core Modules (`src/graphyra_core/`)
+### Key Building Blocks
 
-- **Lexical Hygiene, OOV Recovery & Diversification (`lexical_index.py`)**
-  - `clean_query_tokens()` strips English possessives (`'s` / `’s`), drops 1-char tokens, and filters stopwords + meta-question connector verbs (`link`, `connect`, `depict`, etc.) with a safe non-empty fallback.
-  - `expand_oov_typos()` performs read-only Damerau-Levenshtein recovery against an optional `term_vocab(term, doc_freq)` table (gracefully degrades if absent).
-  - `soft_source_cap()` caps repeated chunks per generic group key inside the primary window and moves extras to the tail instead of discarding them.
-  - `xquad_aspect_diversify()` balances multi-entity coverage greedily inside the top window (`lam=0.35`, `gamma=0.35`, joint coverage decay) with zero tail eviction.
-  - `build_bridge_fts_queries()` emits a 3-tier conjunctive cascade (`tier1_phrase_and` → `tier2_all_and` → `tier3_or`) for high-precision bridge lookups.
+- **Lexical Retrieval & Diversification (`lexical_index.py`)**
+  - Clean tokenization drops possessives (`'s`), 1-character tokens, and question boilerplate (`link`, `connect`, `depict`, etc.) with a safe non-empty fallback.
+  - Read-only **OOV typo recovery** (`expand_oov_typos`) uses Damerau-Levenshtein distance against an optional `term_vocab` table (gracefully skipped if absent).
+  - **Soft per-source capping** (`soft_source_cap`) limits how many passages from the same document dominate the top window—pushing extras to the tail instead of deleting them.
+  - **Tail-safe `xQuAD` diversification** balances coverage across multiple query entities inside the top 20 without disturbing the rest of the ranking.
+  - **3-tier conjunctive bridge cascade** (`build_bridge_fts_queries`) tries `Phrase/AND`, then `All-AND`, then `OR`, so follow-up queries stay sharp.
+
 - **Iterative Bridging & Set Selection (`iterative_retriever.py`)**
-  - `BridgePlanner` protocol with stdlib `urllib.request` adapters (`GeminiBridgePlanner`, `OpenAICompatibleBridgePlanner`) supporting configurable pacing (`min_request_interval_sec`), `Retry-After` headers, exponential backoff on HTTP 429, and strict JSON validation.
-  - `max_pooled_weighted_rrf()` fuses multi-hop results without double-counting repeated paraphrase queries.
-  - `build_planner_context()` builds tiered, query-centered excerpts for bridge planning.
-  - `assemble_selector_pool()`, `build_selector_pool()`, and `apply_set_selection()` construct the Hop-1-protected Top-50 pool with dual-anchor snippets and merge the selected Top-8 cleanly.
-- **Optional Dense-Sparse Hybrid (`dense_index.py`)**
-  - `hybrid_rrf_fuse()` is 100% stdlib-only.
-  - `DenseIndex` loads L2-normalized `float16` `.npy` embeddings + `_meta.json` and imports `numpy` lazily inside `__init__`, keeping the base package dependency-free.
-- **Document, Corpus & Knowledge Foundation**
-  - Immutable `Document` → `Section` → `Block` model with versioned deterministic JSON serialization (`document.py`, `validation.py`, `serialization.py`, `adapters/`).
-  - Configurable `NarrativeFilter`, `StructuralChunker` with exact `[start_offset, end_offset)` Unicode ranges, `corpus_builder.py`, and read-only `ReadOnlyCorpus` (`?mode=ro`).
-  - Canonical `Entity`, `Relationship`, `Assertion`, `EvidenceSpan`, `DeterministicExtractionProvider`, and transactional `SQLiteKnowledgeStore` (`knowledge/`, `extraction/`).
+  - A pluggable `BridgePlanner` protocol with built-in HTTP adapters for Gemini (`GeminiBridgePlanner`) and OpenAI-compatible APIs (`OpenAICompatibleBridgePlanner`), including request pacing, `Retry-After` handling, exponential backoff on HTTP 429, and strict JSON parsing.
+  - **Max-pooled weighted RRF** (`max_pooled_weighted_rrf`) fuses multi-hop candidates (weights: `{1: 1.00, 2: 0.95, 3: 0.92}`) without letting repeated paraphrases inflate scores.
+  - **Tiered planner context** (`build_planner_context`) gives ranks 1–6 full text (up to 1,500 chars) and ranks 7–12 query-centered windows (up to 800 chars).
+  - **Balanced pool & dual-anchor selection** (`assemble_selector_pool`, `build_selector_pool`, `apply_set_selection`) protect Hop-1 `#1..#30` in the Top-50 pool and assemble compact 340-char dual-anchor snippets for final Top-8 selection.
+
+- **Optional Hybrid Dense Search (`dense_index.py`)**
+  - `hybrid_rrf_fuse()` combines BM25 and dense ranked lists via weighted RRF.
+  - `DenseIndex` loads L2-normalized `float16` `.npy` embeddings and only imports `numpy` when instantiated (`pip install 'graphyra-core[hybrid]'`).
+
+- **Document, Corpus & Knowledge Layer**
+  - Immutable `Document` → `Section` → `Block` model with deterministic JSON serialization (`document.py`, `validation.py`, `serialization.py`, `adapters/`).
+  - Configurable `NarrativeFilter`, `StructuralChunker` with exact Unicode block spans, `corpus_builder.py`, and read-only SQLite access via `ReadOnlyCorpus` (`?mode=ro`).
+  - Canonical `Entity`, `Relationship`, `Assertion`, and `EvidenceSpan` contracts, a rule-based `DeterministicExtractionProvider`, and a transactional `SQLiteKnowledgeStore` (`knowledge/`, `extraction/`).
 
 ---
 
-## 3. Benchmarks
+## Benchmarks
 
-### A. 24-Query Multi-Hop Ablation (Frozen `lore_eval_v1` — `27,233` Primary-Text Chunks)
+### 24-Query Multi-Hop Ablation (`lore_eval_v1` — 27,233 Chunks)
 
-Evaluated retrieval-only (`include_synthesis=false`) across 5 buckets on a `27,233`-chunk SQLite corpus with separate `header_context` / `content` FTS5 columns and `term_vocab` (`25,102` terms).
+Retrieval-only evaluation across 5 query buckets using separate `header_context` / `content` FTS5 columns and a 25,102-term `term_vocab` table.
 
 | Stage | R@8 | R@25 | R@50 | C@8 | C@25 | C@50 | MRR@8 | VisGap R | VisGap C | Avg LLM | p50 ms |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -90,11 +90,11 @@ Evaluated retrieval-only (`include_synthesis=false`) across 5 buckets on a `27,2
 | `u3_setr` (+ `GBR/SetR`, pre-seed) | **0.847** | **0.910** | **0.931** | **0.792** | **0.875** | **0.917** | 0.740 | 0.062 | **0.083** | 2.17 | 7,886 |
 | `u3_setr_c9` (Config 9 + Pool-50) | 0.799 | 0.854 | 0.917 | 0.708 | 0.833 | 0.917 | **0.758** | **0.056** | 0.125 | 2.12 | 6,970 |
 
-**Honest Engineering Trade-Offs:**
-- **Zero Hop-1 eviction vs. recall variance:** `u3_setr_c9` achieved the highest `MRR@8` (`0.758`), lowest `VisGap R` (`0.056`), and faster latency (`6,970 ms` p50) while protecting Hop-1 `#1..#30` inside the Top-50 selector pool; audit of the remaining non-pool misses in `u3_setr` showed the selector chose valid alternative passages from the corpus rather than failing mechanically.
-- **Why `DenseIndex` is opt-in:** `graphyra-core[hybrid]` is implemented and tested, but kept opt-in by default because BM25 + iterative bridging already reaches `C@50 = 0.917` on entity-heavy corpora with zero ML runtime overhead; dense embeddings are intended specifically for pure zero-lexical-overlap allegorical queries.
+**Notes & Trade-Offs:**
+- `u3_setr_c9` delivered the best `MRR@8` (`0.758`), smallest `VisGap R` (`0.056`), and faster latency (`6,970 ms` p50) while protecting Hop-1 `#1..#30` inside the Top-50 selector pool. Reviewing the remaining non-pool misses in `u3_setr` showed the selector picked valid alternative passages from the corpus rather than hitting a mechanical bug.
+- `DenseIndex` (`[hybrid]`) is kept opt-in because lexical BM25 + iterative bridging already reaches `C@50 = 0.917` on entity-heavy text; dense vectors are most useful for pure allegorical queries with no shared keywords.
 
-### B. `inference_v1` Historical Benchmark (`29,508` Chunks)
+### `inference_v1` Benchmark (29,508 Chunks)
 
 | System | R@10 | R@50 | C@50 | MRR |
 |---|---:|---:|---:|---:|
@@ -103,24 +103,36 @@ Evaluated retrieval-only (`include_synthesis=false`) across 5 buckets on a `27,2
 | Contextualized BM25 + alias RRF (`Hop-1`) | 0.7222 | 0.9167 | 0.8333 | 0.7139 |
 | **Graphyra Iterative Bridge (`gemini-3.5-flash-lite`)** | **0.7222** | **0.9583** | **0.9167** | **0.7139** |
 
-- `0` demotions inside protected slots `1..30`; single-hop controls (`n = 12`) preserved exact parity (`R@10=1.0`, `R@50=1.0`, `C@50=1.0`).
-- Full trace artifacts: [eval_outputs/iterative_bridge_report.md](eval_outputs/iterative_bridge_report.md) · [eval_outputs/iterative_bridge_traces.json](eval_outputs/iterative_bridge_traces.json).
+- `0` demotions inside protected slots `1..30`; single-hop controls (`n = 12`) kept exact parity (`R@10 = 1.0`, `R@50 = 1.0`, `C@50 = 1.0`).
+- Saved report & traces: [eval_outputs/iterative_bridge_report.md](eval_outputs/iterative_bridge_report.md) · [eval_outputs/iterative_bridge_traces.json](eval_outputs/iterative_bridge_traces.json).
 
 ---
 
-## 4. Installation & Quickstart
+## Installation
 
-### Install
+Requires Python `>=3.11`.
 
 ```bash
-# Base install: 100% Python standard library (zero external dependencies)
+# Core package
 pip install -e .
 
-# Optional dense-sparse hybrid extra (adds lazy-imported numpy>=1.26)
+# With optional dense-sparse hybrid support (adds numpy>=1.26)
 pip install -e ".[hybrid]"
 ```
 
-### Quickstart
+You can also install directly from GitHub with `uv` in a downstream project:
+
+```toml
+[project]
+dependencies = ["graphyra-core"]
+
+[tool.uv.sources]
+graphyra-core = { git = "https://github.com/Vicky-258/Graphyra.git", branch = "main" }
+```
+
+---
+
+## Quickstart
 
 ```python
 from graphyra_core import (
@@ -154,11 +166,11 @@ for hit in result.results[:5]:
     print(f"#{hit.rank} {hit.chunk_id} (hop={hit.source_hop}, q={hit.source_query!r})")
 ```
 
-### Optional Hybrid RRF
+### Optional Hybrid Fusion
 
 ```python
 from graphyra_core import hybrid_rrf_fuse
-from graphyra_core.dense_index import DenseIndex  # lazy numpy import
+from graphyra_core.dense_index import DenseIndex
 
 dense = DenseIndex("path/to/vectors_f16.npy")
 dense_ids = [cid for cid, _score in dense.search(query_vector, top_k=50)]
@@ -167,41 +179,36 @@ fused = hybrid_rrf_fuse(bm25_ids, dense_ids, rrf_k=60, top_k=50)
 
 ---
 
-## 5. Verification
+## Tests
 
 ```bash
-# Run all 66 unit, invariant & AST import-boundary tests
 PYTHONPATH=src python3 -m unittest discover -s tests -v
-
-# Run the inference_v1 parity check (no API key required)
-python3 scripts/eval_iterative_bridge.py --dry-run
-
-# Run live evaluation (reads GEMINI_API_KEY from environment or .env)
-python3 scripts/eval_iterative_bridge.py --model gemini-3.5-flash-lite --min-request-interval 2.5
 ```
+
+All `66` unit, invariant, and import-boundary tests run with no API key required.
 
 ---
 
-## 6. Repository Layout
+## Repository Layout
 
 ```text
 Graphyra/
-├── pyproject.toml                       # v0.2.0 — zero base deps, optional [hybrid]
-├── docs/                                # Architecture & knowledge schema specs
+├── pyproject.toml                       # v0.2.0 package metadata & optional [hybrid] extra
+├── docs/                                # Knowledge model, extraction & store specs
 ├── src/graphyra_core/
-│   ├── __init__.py                      # Clean stdlib-only public API exports
+│   ├── __init__.py                      # Public API exports
 │   ├── document.py                      # Immutable Document / Section / Block
 │   ├── validation.py                    # Document validation
-│   ├── serialization.py                 # Versioned deterministic JSON serialization
+│   ├── serialization.py                 # Deterministic JSON serialization
 │   ├── adapters/                        # Structural ingestion adapters
 │   ├── narrative_filter.py              # Source-type narrative filtering
-│   ├── chunking.py                      # StructuralChunker + exact block span ranges
+│   ├── chunking.py                      # StructuralChunker + block span provenance
 │   ├── corpus_builder.py                # Document -> Corpus -> FTS5 pipeline
 │   ├── corpus.py                        # ReadOnlyCorpus (?mode=ro) + span lookup
-│   ├── lexical_index.py                 # FTS5, OOV typo fix, soft_source_cap, xQuAD
+│   ├── lexical_index.py                 # FTS5, OOV typo recovery, soft_source_cap, xQuAD
 │   ├── iterative_retriever.py           # BridgePlanner, RRF, Pool-50, dual-anchor SetR
 │   ├── dense_index.py                   # Optional float16 DenseIndex + hybrid_rrf_fuse
-│   ├── knowledge/                       # Entities, assertions, relationships, SQLiteStore
+│   ├── knowledge/                       # Entities, assertions, relationships, SQLite store
 │   └── extraction/                      # ExtractionProvider ABC + deterministic extractor
 ├── scripts/eval_iterative_bridge.py     # Benchmark runner
 ├── eval_outputs/                        # Saved benchmark report & JSON traces
