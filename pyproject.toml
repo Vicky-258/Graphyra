@@ -4,11 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "graphyra-core"
-version = "0.1.0"
-description = "Minimal, dependency-free core foundation for Graphyra contextualized retrieval."
+version = "0.2.0"
+description = "Zero-dependency core for Graphyra contextualized, iterative multi-hop retrieval (optional [hybrid] dense extra)."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+
+[project.optional-dependencies]
+hybrid = ["numpy>=1.26"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

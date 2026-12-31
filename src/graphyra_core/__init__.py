@@ -1,4 +1,8 @@
-"""Graphyra-Core: minimal, stdlib-only document model, corpus construction, knowledge contracts & lexical retrieval."""
+"""Graphyra-Core: zero-dependency document model, corpus construction, knowledge contracts & multi-hop retrieval.
+
+For optional dense-sparse hybrid search (`pip install 'graphyra-core[hybrid]'`), import
+`DenseIndex` and `DenseIndexMeta` lazily from `graphyra_core.dense_index`.
+"""
 
 from graphyra_core.adapters import DocumentAdapter, LegacyKnowledgeDocumentAdapter
 from graphyra_core.chunking import ChunkPolicy, ProvenanceChunk, StructuralChunker
@@ -11,10 +15,13 @@ from graphyra_core.corpus import (
     format_contextualized_text,
 )
 from graphyra_core.corpus_builder import BuildReport, CorpusStore, build_independent_corpus
+from graphyra_core.dense_index import hybrid_rrf_fuse
 from graphyra_core.document import Block, BlockKind, Document, Section
 from graphyra_core.iterative_retriever import (
+    DEFAULT_HOP_WEIGHTS,
     BridgePlan,
     BridgePlanner,
+    FusedCandidate,
     GeminiBridgePlanner,
     HopTrace,
     IterativeBridgeRetriever,
@@ -22,6 +29,14 @@ from graphyra_core.iterative_retriever import (
     IterativeRetrievalResult,
     OpenAICompatibleBridgePlanner,
     PlannerEvidenceChunk,
+    SelectedChunk,
+    SelectorCandidate,
+    SetSelectionResult,
+    apply_set_selection,
+    assemble_selector_pool,
+    build_planner_context,
+    build_selector_pool,
+    max_pooled_weighted_rrf,
 )
 from graphyra_core.extraction import (
     BatchExtractionOutcome,
@@ -70,7 +85,16 @@ from graphyra_core.lexical_index import (
     AliasEntry,
     ContextualizedFTS5Index,
     LexicalHit,
+    TypoCorrection,
+    build_bridge_fts_queries,
+    clean_query_tokens,
+    damerau_levenshtein,
+    expand_oov_typos,
     expand_query_with_aliases,
+    get_token_doc_freqs,
+    rare_entity_seeded_rrf,
+    soft_source_cap,
+    xquad_aspect_diversify,
 )
 from graphyra_core.narrative_filter import (
     DEFAULT_WIKI_RULE,
@@ -96,15 +120,27 @@ __all__ = [
     "format_contextualized_text",
     "AliasEntry",
     "LexicalHit",
+    "TypoCorrection",
     "ContextualizedFTS5Index",
     "VERIFIED_CORPUS_ALIASES",
+    "clean_query_tokens",
+    "damerau_levenshtein",
+    "get_token_doc_freqs",
+    "soft_source_cap",
+    "xquad_aspect_diversify",
+    "build_bridge_fts_queries",
+    "rare_entity_seeded_rrf",
+    "expand_oov_typos",
     "expand_query_with_aliases",
+    "hybrid_rrf_fuse",
     "Block",
     "BlockKind",
     "Section",
     "Document",
+    "DEFAULT_HOP_WEIGHTS",
     "BridgePlan",
     "BridgePlanner",
+    "FusedCandidate",
     "GeminiBridgePlanner",
     "OpenAICompatibleBridgePlanner",
     "HopTrace",
@@ -112,6 +148,14 @@ __all__ = [
     "IterativeHit",
     "IterativeRetrievalResult",
     "PlannerEvidenceChunk",
+    "SelectorCandidate",
+    "SelectedChunk",
+    "SetSelectionResult",
+    "max_pooled_weighted_rrf",
+    "build_planner_context",
+    "assemble_selector_pool",
+    "build_selector_pool",
+    "apply_set_selection",
     "DocumentValidationError",
     "validate_document",
     "SCHEMA_VERSION",
